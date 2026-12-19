@@ -181,12 +181,8 @@ export function DirectionsStage({
                 </button>
               </div>
 
-              <p className="mt-3 text-[13px] leading-relaxed text-ink-muted">
-                {dir.strategy}
-              </p>
-
-              {/* Sample Title Callout */}
-              <div className="mt-5 rounded-sm border border-line bg-canvas/70 p-3.5">
+              {/* Sample Title Callout - Moved higher for easier comparison */}
+              <div className="mt-4 rounded-sm border border-line bg-canvas/70 p-3.5">
                 <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-accent">
                   Sample YouTube Title
                 </p>
@@ -194,6 +190,10 @@ export function DirectionsStage({
                   {dir.sampleTitle}
                 </p>
               </div>
+
+              <p className="mt-4 text-[13px] leading-relaxed text-ink-muted">
+                {dir.strategy}
+              </p>
 
               <dl className="mt-5 flex-1 space-y-3.5 text-[12px]">
                 <div>
