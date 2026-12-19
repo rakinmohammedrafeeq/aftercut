@@ -59,7 +59,6 @@ export function validateReleaseKitFactuality(
 ): ValidationWarning[] {
   const warnings: ValidationWarning[] = [];
   const hasCreator = Boolean(brief.creator?.trim());
-  const hasReleaseDate = Boolean(brief.releaseDate?.trim());
 
   // Check YouTube description for unsupported claims
   const description = kit.youtubeDescription;

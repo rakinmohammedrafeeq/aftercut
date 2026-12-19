@@ -16,7 +16,6 @@ import {
 import {
   validateReleaseKitFactuality,
   validateTextContent,
-  formatValidationError,
 } from "./content-validation";
 import type {
   ApiErrorResponse,
