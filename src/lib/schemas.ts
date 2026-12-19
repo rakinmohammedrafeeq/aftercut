@@ -8,12 +8,12 @@ export const CreativeBriefSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(2, "Enter a working title or topic (at least 2 characters).")
+    .min(2, "Your title needs at least 2 characters. Even a working title helps shape the angle.")
     .max(120, "Title must be 120 characters or fewer."),
   concept: z
     .string()
     .trim()
-    .min(15, "Share a brief concept, storyline, or lyrics excerpt (at least 15 characters).")
+    .min(15, "Your concept needs at least 15 characters. Try adding more context about your story or sound.")
     .max(2000, "Concept must be 2,000 characters or fewer."),
   genre: z.string().trim().max(80).default(""),
   mood: z.string().trim().max(120).default(""),
