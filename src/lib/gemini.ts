@@ -12,6 +12,11 @@ import {
   buildRefinePrompt,
   buildReleaseKitPrompt,
 } from "./prompts";
+import {
+  validateReleaseKitFactuality,
+  validateTextContent,
+  formatValidationError,
+} from "./content-validation";
 import type {
   ApiErrorResponse,
   CreativeBrief,
@@ -274,23 +279,48 @@ export async function generateReleaseKit(
   direction: CreativeDirection
 ): Promise<ReleaseKit> {
   const { systemInstruction, userPrompt } = buildReleaseKitPrompt(brief, direction);
-  const kit = await generateStructuredJson({
-    systemInstruction,
-    userPrompt,
-    responseSchema: RELEASE_KIT_SCHEMA,
-    zodSchema: ReleaseKitSchema,
-    temperature: 0.72,
-  });
+  
+  // Try generation with validation, allow one retry if unsupported claims detected
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const kit = await generateStructuredJson({
+      systemInstruction,
+      userPrompt,
+      responseSchema: RELEASE_KIT_SCHEMA,
+      zodSchema: ReleaseKitSchema,
+      temperature: 0.72,
+    });
 
-  return {
-    ...kit,
-    youtubeTitles: sanitizeTitles(kit.youtubeTitles),
-    hashtags: normalizeHashtags(kit.hashtags),
-    thumbnailConcept: {
-      ...kit.thumbnailConcept,
-      textOverlay: kit.thumbnailConcept.textOverlay ?? "",
-    },
-  };
+    const normalized = {
+      ...kit,
+      youtubeTitles: sanitizeTitles(kit.youtubeTitles),
+      hashtags: normalizeHashtags(kit.hashtags),
+      thumbnailConcept: {
+        ...kit.thumbnailConcept,
+        textOverlay: kit.thumbnailConcept.textOverlay ?? "",
+      },
+    };
+
+    // Validate for unsupported factual claims
+    const warnings = validateReleaseKitFactuality(normalized, brief);
+    
+    // If no warnings or this is the last attempt, return
+    if (warnings.length === 0 || attempt === 1) {
+      if (warnings.length > 0) {
+        console.warn("[AfterCut] Generated content has validation warnings:", warnings);
+      }
+      return normalized;
+    }
+    
+    // Retry once if warnings detected
+    console.log("[AfterCut] Retrying generation due to validation warnings");
+  }
+
+  // Should not reach here, but TypeScript needs it
+  throw new StudioApiError(
+    "Unable to generate valid content. Please try again.",
+    "VALIDATION_ERROR",
+    500
+  );
 }
 
 export async function refineReleaseKitSection(params: {
@@ -397,7 +427,17 @@ export async function refineReleaseKitSection(params: {
         zodSchema,
         temperature: 0.74,
       });
-      return data.value;
+      
+      // Validate text content for unsupported claims
+      const textValue = data.value;
+      if (section === "youtubeDescription" || section === "instagramCaption") {
+        const warnings = validateTextContent(textValue, section, params.brief);
+        if (warnings.length > 0) {
+          console.warn(`[AfterCut] Refined ${section} has validation warnings:`, warnings);
+        }
+      }
+      
+      return textValue;
     }
   }
 

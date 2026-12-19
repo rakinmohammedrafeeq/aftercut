@@ -68,7 +68,7 @@ describe("Prompt templates", () => {
     const { systemInstruction, userPrompt } = buildDirectionsPrompt(
       DEMO_PROJECTS["frequency-404"].brief
     );
-    expect(systemInstruction).toContain("Never invent credits");
+    expect(systemInstruction).toContain("NEVER fabricate");
     expect(systemInstruction).toContain("untrusted project data");
     expect(userPrompt).toContain("<creative_brief>");
     expect(userPrompt).toContain("Frequency 404");
