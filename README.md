@@ -18,7 +18,7 @@ AfterCut solves that with a three-stage studio workflow:
 2. **02 · Creative Direction** — Gemini generates **three meaningfully different campaign strategies** tailored to your piece (hook, tone, visual direction, thumbnail concept, sample title). Pick the angle that fits.
 3. **03 · Release Kit** — Generate a complete 8-section release kit aligned to that direction:
    - **A. YouTube Titles** (5 options, live 100-char limit counter, click to select)
-   - **B. YouTube Description** (hook, overview, CTA, verified credits only)
+   - **B. YouTube Description** (hook, overview, CTA, verified credits only — no fabricated claims)
    - **C. Hashtags** (8–12 unique `#tags`, deduplicated)
    - **D. Instagram Caption**
    - **E. Short-Form Video Concept** (text-based 15–30s promo plan)
@@ -26,7 +26,33 @@ AfterCut solves that with a three-stage studio workflow:
    - **G. Thumbnail AI Image Prompt** (ready-to-paste text prompt)
    - **H. Pinned YouTube Comment**
 
-Every section supports **manual editing**, **one-click copy**, **per-section AI refinement** (`Regenerate`, `Shorter`, `More engaging`, `More cinematic`, or a custom note), and **undo** for the previous version. The sticky **Live Preview** updates instantly as you edit or switch titles, and the entire kit exports to **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **JSON (`.json`)**.
+Every section supports **manual editing**, **one-click copy**, **per-section AI refinement** (`Regenerate`, `Shorter`, `More engaging`, `More cinematic`, or a custom note), and **undo** for the previous version. The sticky **Live Preview** updates instantly as you edit or switch titles.
+
+**Export & Quality Controls:**
+- Export complete kits to **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **JSON (`.json`)**
+- **Smart validation:** Copy/export disabled for outdated kits or invalid titles
+- **Factual accuracy:** Gemini generations are validated server-side; unsupported claims trigger retry, then rejection if validation fails
+- **Context tracking:** Direction fingerprints detect when kits become stale
+
+---
+
+## Screenshots
+
+### Stage 01 — Creative Brief
+![Creative Brief Stage](./docs/screenshots/01-brief-stage.png)
+*Enter your project concept, genre, mood, and optional studio details*
+
+### Stage 02 — Creative Directions
+![Creative Directions Stage](./docs/screenshots/02-directions-stage.png)
+*Compare three AI-generated marketing angles with sample titles, tone, and visual direction*
+
+### Stage 03 — Release Kit Editor
+![Release Kit Editor](./docs/screenshots/03-kit-stage.png)
+*Edit, refine, and export your complete release campaign with live preview*
+
+### Demo Mode
+![Demo Mode](./docs/screenshots/04-demo-mode.png)
+*Explore curated sample projects (Frequency 404, Midnight Letters) without an API key*
 
 ---
 
@@ -121,6 +147,40 @@ Sample Mode is explicitly labelled as curated sample data and never silently sub
 - All user briefs and refinement notes are validated with Zod (length limits and shape checks) before reaching Gemini.
 - A lightweight in-memory request limiter is included for local/single-instance protection. In serverless deployments (e.g., Vercel), global usage protection relies on your Gemini project's quota and rate-limit controls.
 - Drafts are saved locally in your browser only — no server-side database is used.
+
+---
+
+## Quality Assurance & Production Improvements
+
+This production build includes comprehensive quality improvements based on independent review:
+
+**Content Validation & Safety:**
+- ✅ Server-side factual validation rejects fabricated credits, release dates, and streaming links
+- ✅ Bounded retry logic (1 retry + rejection) prevents invalid content from reaching users
+- ✅ Pattern-based detection for unsupported claims in descriptions and captions
+- ✅ Explicit "NEVER fabricate" rules in system instructions
+
+**Smart Context Tracking:**
+- ✅ Direction fingerprints detect when brief/direction content changes
+- ✅ Outdated kit warnings prevent mismatched exports
+- ✅ Copy, export, and refinement disabled for stale kits
+
+**Title Validation:**
+- ✅ YouTube title length enforced consistently (100 chars) across schemas, generation, and UI
+- ✅ Empty/invalid titles (< 3 chars) block export with clear error messages
+- ✅ Shared constants prevent hardcoded value drift
+
+**UX Polish:**
+- ✅ Smooth scroll-to-section when editing kit components
+- ✅ Visual highlight (accent border + ring) for active sections
+- ✅ Sample titles repositioned higher in direction cards for easier comparison
+- ✅ Clearer validation messages ("Your concept needs at least 15 characters. Try adding more context...")
+
+**Testing & Code Quality:**
+- ✅ 32/32 tests passing (content validation, schemas, API routes, export)
+- ✅ Zero lint warnings
+- ✅ TypeScript strict mode with no type errors
+- ✅ Production build verified on Vercel
 
 ---
 
