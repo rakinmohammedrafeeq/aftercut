@@ -83,6 +83,11 @@ export function ReleaseKitStage({
   const localExportRef = useRef<HTMLDivElement | null>(null);
   const activeExportRef = exportBarRef ?? localExportRef;
 
+  // Check if selected title is valid for export
+  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex];
+  const hasValidTitle = selectedTitle && selectedTitle.trim().length >= 3;
+  const canExport = !isOutdated && hasValidTitle;
+
   function toggleEdit(key: ReleaseKitSectionKey) {
     if (key === "hashtags" && !editing.hashtags) {
       setHashtagDraft(releaseKit.hashtags.join(" "));
@@ -117,18 +122,28 @@ export function ReleaseKitStage({
   }
 
   async function handleCopyEntireKit() {
-    const md = formatReleaseKitMarkdown(buildPayload());
-    const ok = await copyToClipboard(md);
-    if (ok) {
-      setCopiedAll(true);
-      setTimeout(() => setCopiedAll(false), 2000);
+    try {
+      const md = formatReleaseKitMarkdown(buildPayload());
+      const ok = await copyToClipboard(md);
+      if (ok) {
+        setCopiedAll(true);
+        setTimeout(() => setCopiedAll(false), 2000);
+      }
+    } catch (error) {
+      setExportNotice(error instanceof Error ? error.message : "Cannot copy: Invalid content");
+      setTimeout(() => setExportNotice(null), 4000);
     }
   }
 
   function handleExport(format: "md" | "txt" | "json") {
-    const filename = downloadExportFile(format, buildPayload());
-    setExportNotice(`Downloaded ${filename}`);
-    setTimeout(() => setExportNotice(null), 3200);
+    try {
+      const filename = downloadExportFile(format, buildPayload());
+      setExportNotice(`Downloaded ${filename}`);
+      setTimeout(() => setExportNotice(null), 3200);
+    } catch (error) {
+      setExportNotice(error instanceof Error ? error.message : "Cannot export: Invalid content");
+      setTimeout(() => setExportNotice(null), 4000);
+    }
   }
 
   return (
@@ -184,13 +199,19 @@ export function ReleaseKitStage({
           <button
             type="button"
             onClick={handleCopyEntireKit}
-            disabled={isOutdated}
+            disabled={!canExport}
             className={`inline-flex items-center gap-1.5 rounded-sm border px-3.5 py-2 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
               copiedAll
                 ? "border-ok/60 bg-ok/15 text-ok"
                 : "border-line-strong bg-surface text-ink hover:border-accent/60 hover:bg-card"
             }`}
-            title={isOutdated ? "Cannot copy outdated kit" : undefined}
+            title={
+              isOutdated
+                ? "Cannot copy outdated kit"
+                : !hasValidTitle
+                ? "Selected title is too short (min 3 characters)"
+                : undefined
+            }
           >
             {copiedAll ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copiedAll ? "Copied kit" : "Copy all"}
@@ -200,9 +221,15 @@ export function ReleaseKitStage({
             <button
               type="button"
               onClick={() => handleExport("md")}
-              disabled={isOutdated}
+              disabled={!canExport}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
-              title={isOutdated ? "Cannot export outdated kit" : "Export Markdown (.md)"}
+              title={
+                isOutdated
+                  ? "Cannot export outdated kit"
+                  : !hasValidTitle
+                  ? "Selected title is too short (min 3 characters)"
+                  : "Export Markdown (.md)"
+              }
             >
               <Download className="h-3.5 w-3.5" />
               .md
@@ -211,9 +238,15 @@ export function ReleaseKitStage({
             <button
               type="button"
               onClick={() => handleExport("txt")}
-              disabled={isOutdated}
+              disabled={!canExport}
               className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
-              title={isOutdated ? "Cannot export outdated kit" : "Export Plain Text (.txt)"}
+              title={
+                isOutdated
+                  ? "Cannot export outdated kit"
+                  : !hasValidTitle
+                  ? "Selected title is too short (min 3 characters)"
+                  : "Export Plain Text (.txt)"
+              }
             >
               <FileText className="h-3.5 w-3.5" />
               .txt
@@ -222,9 +255,15 @@ export function ReleaseKitStage({
             <button
               type="button"
               onClick={() => handleExport("json")}
-              disabled={isOutdated}
+              disabled={!canExport}
               className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
-              title={isOutdated ? "Cannot export outdated kit" : "Export JSON (.json)"}
+              title={
+                isOutdated
+                  ? "Cannot export outdated kit"
+                  : !hasValidTitle
+                  ? "Selected title is too short (min 3 characters)"
+                  : "Export JSON (.json)"
+              }
             >
               <FileJson className="h-3.5 w-3.5" />
               .json
@@ -235,10 +274,15 @@ export function ReleaseKitStage({
 
       {exportNotice && (
         <div
-          role="status"
-          className="mb-5 rounded-sm border border-ok/40 bg-ok/10 px-4 py-2.5 text-[12px] text-ok"
+          role={exportNotice.includes("Cannot") || exportNotice.includes("error") ? "alert" : "status"}
+          className={`mb-5 rounded-sm border px-4 py-2.5 text-[12px] ${
+            exportNotice.includes("Cannot") || exportNotice.includes("error")
+              ? "border-err/40 bg-err/10 text-err"
+              : "border-ok/40 bg-ok/10 text-ok"
+          }`}
         >
-          {exportNotice} — reflects your latest edits.
+          {exportNotice.includes("Downloaded") && `${exportNotice} — reflects your latest edits.`}
+          {!exportNotice.includes("Downloaded") && exportNotice}
         </div>
       )}
 

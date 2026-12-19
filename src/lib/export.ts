@@ -13,7 +13,12 @@ export interface ExportPayload {
 
 export function formatReleaseKitMarkdown(payload: ExportPayload): string {
   const { projectName, isDemo, brief, direction, releaseKit, selectedTitleIndex } = payload;
-  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex] ?? releaseKit.youtubeTitles[0] ?? "";
+  
+  // Validate that the selected title exists and is valid
+  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex];
+  if (!selectedTitle || selectedTitle.trim().length < 3) {
+    throw new Error("Cannot export: Selected YouTube title is empty or too short (min 3 characters)");
+  }
 
   const lines: string[] = [
     `# ${brief.title || projectName}`,
@@ -91,7 +96,12 @@ export function formatReleaseKitMarkdown(payload: ExportPayload): string {
 
 export function formatReleaseKitPlainText(payload: ExportPayload): string {
   const { brief, direction, releaseKit, selectedTitleIndex } = payload;
-  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex] ?? releaseKit.youtubeTitles[0] ?? "";
+  
+  // Validate that the selected title exists and is valid
+  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex];
+  if (!selectedTitle || selectedTitle.trim().length < 3) {
+    throw new Error("Cannot export: Selected YouTube title is empty or too short (min 3 characters)");
+  }
 
   const divider = "----------------------------------------";
   const parts: string[] = [
@@ -169,6 +179,12 @@ export function formatReleaseKitPlainText(payload: ExportPayload): string {
 }
 
 export function formatReleaseKitJson(payload: ExportPayload): string {
+  // Validate that the selected title exists and is valid
+  const selectedTitle = payload.releaseKit.youtubeTitles[payload.selectedTitleIndex];
+  if (!selectedTitle || selectedTitle.trim().length < 3) {
+    throw new Error("Cannot export: Selected YouTube title is empty or too short (min 3 characters)");
+  }
+  
   return JSON.stringify(
     {
       brand: "AfterCut",
@@ -177,10 +193,7 @@ export function formatReleaseKitJson(payload: ExportPayload): string {
       projectName: payload.projectName,
       brief: payload.brief,
       selectedDirection: payload.direction,
-      selectedTitle:
-        payload.releaseKit.youtubeTitles[payload.selectedTitleIndex] ??
-        payload.releaseKit.youtubeTitles[0] ??
-        null,
+      selectedTitle: selectedTitle,
       releaseKit: payload.releaseKit,
     },
     null,
