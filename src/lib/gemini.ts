@@ -304,12 +304,19 @@ export async function generateReleaseKit(
     // Validate for unsupported factual claims
     const warnings = validateReleaseKitFactuality(normalized, brief);
     
-    // If no warnings or this is the last attempt, return
-    if (warnings.length === 0 || attempt === 1) {
-      if (warnings.length > 0) {
-        console.warn("[AfterCut] Generated content has validation warnings:", warnings);
-      }
+    // If no warnings, return the valid content
+    if (warnings.length === 0) {
       return normalized;
+    }
+    
+    // If this is the last attempt, reject with error
+    if (attempt === 1) {
+      console.error("[AfterCut] Generated content failed validation after retry:", warnings);
+      throw new StudioApiError(
+        "Generated content contains unsupported claims. Please try again.",
+        "VALIDATION_ERROR",
+        422
+      );
     }
     
     // Retry once if warnings detected
@@ -434,7 +441,12 @@ export async function refineReleaseKitSection(params: {
       if (section === "youtubeDescription" || section === "instagramCaption") {
         const warnings = validateTextContent(textValue, section, params.brief);
         if (warnings.length > 0) {
-          console.warn(`[AfterCut] Refined ${section} has validation warnings:`, warnings);
+          console.error(`[AfterCut] Refined ${section} failed validation:`, warnings);
+          throw new StudioApiError(
+            "Refined content contains unsupported claims. Please try again.",
+            "VALIDATION_ERROR",
+            422
+          );
         }
       }
       
