@@ -269,6 +269,8 @@ The [in-memory limiter](src/lib/rate-limit.ts) allows 25 requests per client key
 
 ---
 
+<a name="author"></a>
+
 <div align="center">
 
   <h3>AfterCut</h3>
