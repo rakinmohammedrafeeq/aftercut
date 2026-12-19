@@ -1,40 +1,57 @@
-# AfterCut — AI Release Studio
+<p align="center">
+  <img src="src/app/icon.svg" alt="AfterCut logo" width="56" height="56" />
+</p>
 
-> **One idea. A complete release campaign.**
+<h1 align="center">AfterCut</h1>
 
-AfterCut is a focused AI release studio built for independent film and music teams. Instead of jumping straight from a prompt to generic titles and hashtags, AfterCut asks you to **compare three distinct creative marketing directions first** — then generates, refines, previews, and exports a complete, consistent release kit anchored to the direction you choose.
+<p align="center"><strong>One idea. A complete release campaign.</strong></p>
 
-Built for **The Moon Devs — Idea Machine** hiring challenge.
-
----
-
-## Why AfterCut?
-
-Most AI title generators produce one-off, disconnected copy. Real film and music teams spend repetitive hours making sure YouTube titles, descriptions, hashtags, Instagram captions, teaser concepts, and thumbnail direction all feel like they belong to the same release.
-
-AfterCut solves that with a three-stage studio workflow:
-
-1. **01 · Creative Brief** — Enter a short film synopsis or song concept, plus optional genre, mood, audience, language, verified credits, and release date.
-2. **02 · Creative Direction** — Gemini generates **three meaningfully different campaign strategies** tailored to your piece (hook, tone, visual direction, thumbnail concept, sample title). Pick the angle that fits.
-3. **03 · Release Kit** — Generate a complete 8-section release kit aligned to that direction:
-   - **A. YouTube Titles** (5 options, live 100-char limit counter, click to select)
-   - **B. YouTube Description** (hook, overview, CTA, verified credits only — no fabricated claims)
-   - **C. Hashtags** (8–12 unique `#tags`, deduplicated)
-   - **D. Instagram Caption**
-   - **E. Short-Form Video Concept** (text-based 15–30s promo plan)
-   - **F. Thumbnail Concept** (subject, composition, lighting, palette, text overlay)
-   - **G. Thumbnail AI Image Prompt** (ready-to-paste text prompt)
-   - **H. Pinned YouTube Comment**
-
-Every section supports **manual editing**, **one-click copy**, **per-section AI refinement** (`Regenerate`, `Shorter`, `More engaging`, `More cinematic`, or a custom note), and **undo** for the previous version. The sticky **Live Preview** updates instantly as you edit or switch titles.
-
-**Export & Quality Controls:**
-- Export complete kits to **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **JSON (`.json`)**
-- **Smart validation:** Copy/export disabled for outdated kits or invalid titles
-- **Factual accuracy:** Gemini generations are validated server-side; unsupported claims trigger retry, then rejection if validation fails
-- **Context tracking:** Direction fingerprints detect when kits become stale
+<p align="center">
+  <a href="https://aftercut-studio.vercel.app">Live Application</a> ·
+  <a href="https://github.com/rakinmohammedrafeeq/aftercut">GitHub Repository</a>
+</p>
 
 ---
+
+## Overview
+
+AfterCut is an AI-powered creative release studio for independent filmmakers and musicians. Instead of jumping straight from a prompt to disconnected titles and hashtags, AfterCut guides creators through **comparing three distinct creative marketing directions first** — then generates, refines, previews, and exports a complete release kit anchored to the direction they choose.
+
+## Product Screenshots
+
+### 01 · Creative Brief
+![AfterCut Creative Brief stage](docs/screenshots/01-brief-stage.png)
+
+### 02 · Creative Direction
+![AfterCut Creative Direction stage](docs/screenshots/02-directions-stage.png)
+
+### 03 · Release Kit & Live Preview
+![AfterCut Release Kit stage](docs/screenshots/03-kit-stage.png)
+
+## Core Workflow
+
+1. **Creative Brief** — Enter a short film synopsis or song concept along with optional genre, mood, audience, language, verified credits, and release date.
+2. **Creative Direction** — Gemini generates three meaningfully different campaign strategies (hook, tone, visual direction, thumbnail concept, and sample title) tailored to the release.
+3. **Release Kit** — Generate and edit eight aligned sections:
+   - **YouTube Titles** (5 options, live 100-character validation, click to select)
+   - **YouTube Description** (hook, overview, CTA, verified credits only)
+   - **Hashtags** (8–12 unique deduplicated tags)
+   - **Instagram Caption**
+   - **Short-Form Video Concept** (text-based 15–30 second promotional plan)
+   - **Thumbnail Concept** (subject, composition, lighting, palette, optional text overlay)
+   - **Thumbnail AI Image Prompt** (ready-to-paste image-generation prompt)
+   - **Pinned YouTube Comment**
+
+## Key Features
+
+- **Per-section editing & refinement** — Edit any section manually, copy in one click, refine with Gemini (`Regenerate`, `Shorter`, `More engaging`, `More cinematic`, or a custom note), and undo the previous version.
+- **Live Release Preview** — Sticky Video and Caption previews sync immediately as you edit copy or change your selected YouTube title.
+- **Complete Title Validation** — Shared rules enforce the 3–100 character publishing range across every title in the kit before copying or exporting.
+- **Release Context Protection** — Direction snapshots and fingerprints detect stale kits when the brief or selected direction changes, preserving original generation metadata and blocking stale exports or AI refinements.
+- **Factual Grounding** — System rules and server-side validation prevent fabricated credits, release dates, streaming platforms, or promotional links.
+- **Bounded Error Recovery** — Transient Gemini high-demand (`503`) responses retry with exponential backoff while preserving drafts and distinguishing configuration, quota, model, and availability errors.
+- **Multi-format Exports** — Export complete release kits as **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **JSON (`.json`)**.
+- **Explicit Sample Mode** — Curated sample projects let visitors explore the full workflow without an API key and never silently replace failed live requests.
 
 ## Architecture
 
@@ -51,24 +68,20 @@ flowchart LR
     G -->|Structured JSON + Schema| M["Gemini API (gemini-3.5-flash-lite)"]
 ```
 
-- **No database, no auth, no heavy orchestration frameworks.**
-- **Server-side Gemini calls only.** `GEMINI_API_KEY` is never exposed to the client or stored in `localStorage`.
-- **Untrusted input isolation.** Creative briefs are wrapped in explicit delimiters and system rules forbid inventing credits, streaming links, awards, release dates, or fake analytics.
-
----
+- Server-side Gemini calls only; `GEMINI_API_KEY` is never exposed to the client or stored in `localStorage`.
+- No database or authentication required; drafts persist locally in the browser.
+- Untrusted brief inputs are isolated in explicit XML-style delimiters.
 
 ## Tech Stack
 
 - **Next.js 15** (App Router) & **React 19**
-- **TypeScript**
+- **TypeScript** (strict mode)
 - **Tailwind CSS v4**
-- **Google Gemini API** via official `@google/genai` SDK (default: `gemini-3.5-flash-lite`, configurable via `GEMINI_MODEL`)
+- **Google Gemini API** via `@google/genai` (default: `gemini-3.5-flash-lite`, configurable via `GEMINI_MODEL`)
 - **Zod** for request and structured response validation
-- **Lucide React** for UI icons
+- **Lucide React** for icons
 - **Vitest** for unit and mocked API route tests
-- **localStorage** for client-side draft persistence
-
----
+- **Browser `localStorage`** for draft persistence
 
 ## Getting Started
 
@@ -80,7 +93,7 @@ npm install
 
 ### 2. Configure environment variables
 
-Copy `.env.example` to `.env.local` and add your Gemini API key:
+Copy `.env.example` to `.env.local` and set your Gemini API key:
 
 ```bash
 cp .env.example .env.local
@@ -99,7 +112,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### 4. Verify & test
+### 4. Running checks
 
 ```bash
 npm run typecheck
@@ -108,78 +121,31 @@ npm run lint
 npm run build
 ```
 
----
+Current automated suite: **41 passing tests** across schemas, factual validation, export constraints, and API route error handling, with zero TypeScript or ESLint errors.
 
 ## Demo Mode
 
-No API key configured (or just exploring)? Click **Try an example** or pick a project in **Explore Instantly** to open curated sample data for:
+Open **Try an example** or **Explore Instantly** to inspect curated sample projects:
 
 - **Frequency 404** — Short film (Science fiction thriller)
 - **Midnight Letters** — Music (Indie pop)
 
-Sample Mode is explicitly labelled as curated sample data and never silently substitutes for failed live Gemini requests.
-
----
-
-## Security & Privacy Notes
-
-- `GEMINI_API_KEY` is read strictly on the server inside API routes.
-- All user briefs and refinement notes are validated with Zod (length limits and shape checks) before reaching Gemini.
-- A lightweight in-memory request limiter is included for local/single-instance protection. In serverless deployments (e.g., Vercel), global usage protection relies on your Gemini project's quota and rate-limit controls.
-- Drafts are saved locally in your browser only — no server-side database is used.
-
----
-
-## Quality Assurance & Production Improvements
-
-This production build includes comprehensive quality improvements based on independent review:
-
-**Content Validation & Safety:**
-- ✅ Server-side factual validation rejects fabricated credits, release dates, and streaming links
-- ✅ Bounded retry logic (1 retry + rejection) prevents invalid content from reaching users
-- ✅ Pattern-based detection for unsupported claims in descriptions and captions
-- ✅ Explicit "NEVER fabricate" rules in system instructions
-
-**Smart Context Tracking:**
-- ✅ Direction fingerprints detect when brief/direction content changes
-- ✅ Outdated kit warnings prevent mismatched exports
-- ✅ Copy, export, and refinement disabled for stale kits
-
-**Title Validation:**
-- ✅ YouTube title length enforced consistently (100 chars) across schemas, generation, and UI
-- ✅ Empty/invalid titles (< 3 chars) block export with clear error messages
-- ✅ Shared constants prevent hardcoded value drift
-
-**UX Polish:**
-- ✅ Smooth scroll-to-section when editing kit components
-- ✅ Visual highlight (accent border + ring) for active sections
-- ✅ Sample titles repositioned higher in direction cards for easier comparison
-- ✅ Clearer validation messages ("Your concept needs at least 15 characters. Try adding more context...")
-
-**Testing & Code Quality:**
-- ✅ 32/32 tests passing (content validation, schemas, API routes, export)
-- ✅ Zero lint warnings
-- ✅ TypeScript strict mode with no type errors
-- ✅ Production build verified on Vercel
-
----
+Sample Mode is always explicitly labelled.
 
 ## Limitations & Future Improvements
 
-**Current limitations:**
-- Single active local draft per browser (no cloud sync or team sharing yet).
-- Short-form video concept and thumbnail prompt are text blueprints, not generated media files.
-- Rate limiting in API routes is best-effort per instance rather than distributed.
+**Current limitations**
+- Single active local draft per browser (no cloud sync or multi-user collaboration).
+- Short-form video concept and thumbnail prompt are text blueprints, not rendered media files.
+- API rate limiting is best-effort per serverless instance; global quota protection relies on Gemini project limits.
 
-**What I would add next:**
-- Multiple saved local projects with rename/delete and a lightweight project switcher.
-- Direct image thumbnail generation from the Thumbnail AI Prompt using an image model.
-- Team share links (read-only release kit snapshots) for director/artist review sign-off.
-- Optional distributed rate limiting (e.g., Upstash Redis) for high-traffic public use.
+**Potential next steps**
+- Multi-project local library with switching, renaming, and deletion.
+- Direct thumbnail image generation from the Thumbnail AI Prompt.
+- Read-only share links for director/artist review sign-off.
+- Distributed rate limiting for high-traffic public deployments.
 
----
-
-## Assignment Links
+## Project Links
 
 - **Live Deployment:** [https://aftercut-studio.vercel.app](https://aftercut-studio.vercel.app)
 - **GitHub Repository:** [https://github.com/rakinmohammedrafeeq/aftercut](https://github.com/rakinmohammedrafeeq/aftercut)
