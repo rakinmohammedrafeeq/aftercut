@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -40,6 +40,7 @@ const ACTION_LABELS: Record<RefinementAction, string> = {
 };
 
 export function KitSectionCard({
+  sectionKey,
   code,
   title,
   subtitle,
@@ -57,6 +58,17 @@ export function KitSectionCard({
   const [copied, setCopied] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
   const [customText, setCustomText] = useState("");
+  const cardRef = useRef<HTMLElement>(null);
+
+  // Smooth scroll to section when editing starts
+  useEffect(() => {
+    if (isEditing && cardRef.current) {
+      cardRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [isEditing]);
 
   async function handleCopy() {
     const ok = await copyToClipboard(copyText);
@@ -76,7 +88,15 @@ export function KitSectionCard({
   }
 
   return (
-    <article className="rounded-sm border border-line bg-card transition-colors hover:border-line-strong">
+    <article
+      ref={cardRef}
+      id={`section-${sectionKey}`}
+      className={`rounded-sm border bg-card transition-all duration-200 ${
+        isEditing
+          ? "border-accent ring-1 ring-accent/30 shadow-sm"
+          : "border-line hover:border-line-strong"
+      }`}
+    >
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
         <div className="min-w-0">
