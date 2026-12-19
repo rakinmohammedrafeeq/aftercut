@@ -25,6 +25,7 @@ interface KitSectionCardProps {
   canUndo: boolean;
   onUndo: () => void;
   isRefining: boolean;
+  isDisabled?: boolean;
   error: string | null;
   onRefine: (action: RefinementAction, customInstruction?: string) => void;
   availableActions: RefinementAction[];
@@ -50,6 +51,7 @@ export function KitSectionCard({
   canUndo,
   onUndo,
   isRefining,
+  isDisabled = false,
   error,
   onRefine,
   availableActions,
@@ -189,63 +191,71 @@ export function KitSectionCard({
 
       {/* Refinement Bar */}
       <div className="border-t border-line bg-surface/50 px-5 py-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 font-mono text-[9px] uppercase tracking-[0.14em] text-ink-dim">
-            Refine:
-          </span>
-          {availableActions.map((action) => (
-            <button
-              key={action}
-              type="button"
-              disabled={isRefining}
-              onClick={() => onRefine(action)}
-              className="inline-flex items-center gap-1 rounded-sm border border-line bg-card px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-accent/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {action === "regenerate" && <RefreshCw className="h-2.5 w-2.5" />}
-              {ACTION_LABELS[action]}
-            </button>
-          ))}
-          <button
-            type="button"
-            disabled={isRefining}
-            onClick={() => setShowCustom((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px] transition-colors disabled:opacity-50 ${
-              showCustom
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line bg-card text-ink-muted hover:border-accent/50 hover:text-ink"
-            }`}
-          >
-            Custom note
-          </button>
-        </div>
+        {isDisabled ? (
+          <p className="text-[11px] text-ink-dim">
+            Refinement disabled. This kit is outdated — rebuild it to enable editing and refinement.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 font-mono text-[9px] uppercase tracking-[0.14em] text-ink-dim">
+                Refine:
+              </span>
+              {availableActions.map((action) => (
+                <button
+                  key={action}
+                  type="button"
+                  disabled={isRefining}
+                  onClick={() => onRefine(action)}
+                  className="inline-flex items-center gap-1 rounded-sm border border-line bg-card px-2 py-1 text-[11px] text-ink-muted transition-colors hover:border-accent/50 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {action === "regenerate" && <RefreshCw className="h-2.5 w-2.5" />}
+                  {ACTION_LABELS[action]}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={isRefining}
+                onClick={() => setShowCustom((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px] transition-colors disabled:opacity-50 ${
+                  showCustom
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-line bg-card text-ink-muted hover:border-accent/50 hover:text-ink"
+                }`}
+              >
+                Custom note
+              </button>
+            </div>
 
-        {showCustom && (
-          <form onSubmit={handleCustomSubmit} className="mt-2.5 flex items-center gap-2">
-            <input
-              type="text"
-              value={customText}
-              onChange={(e) => setCustomText(e.target.value)}
-              maxLength={400}
-              placeholder="e.g., Make it feel warmer and reference rain on glass"
-              className="min-w-0 flex-1 rounded-sm border border-line-strong bg-canvas px-3 py-1.5 text-[12px] text-ink placeholder:text-ink-dim/70 focus:border-accent focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={!customText.trim() || isRefining}
-              className="inline-flex items-center gap-1 rounded-sm bg-accent px-3 py-1.5 text-[11px] font-semibold text-canvas transition-colors hover:bg-accent-hover disabled:opacity-50"
-            >
-              <Send className="h-3 w-3" />
-              Apply
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowCustom(false)}
-              aria-label="Cancel custom note"
-              className="rounded-sm p-1.5 text-ink-dim hover:text-ink"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </form>
+            {showCustom && (
+              <form onSubmit={handleCustomSubmit} className="mt-2.5 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={customText}
+                  onChange={(e) => setCustomText(e.target.value)}
+                  maxLength={400}
+                  placeholder="e.g., Make it feel warmer and reference rain on glass"
+                  className="min-w-0 flex-1 rounded-sm border border-line-strong bg-canvas px-3 py-1.5 text-[12px] text-ink placeholder:text-ink-dim/70 focus:border-accent focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!customText.trim() || isRefining}
+                  className="inline-flex items-center gap-1 rounded-sm bg-accent px-3 py-1.5 text-[11px] font-semibold text-canvas transition-colors hover:bg-accent-hover disabled:opacity-50"
+                >
+                  <Send className="h-3 w-3" />
+                  Apply
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCustom(false)}
+                  aria-label="Cancel custom note"
+                  className="rounded-sm p-1.5 text-ink-dim hover:text-ink"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            )}
+          </>
         )}
       </div>
     </article>

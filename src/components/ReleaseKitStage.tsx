@@ -184,11 +184,13 @@ export function ReleaseKitStage({
           <button
             type="button"
             onClick={handleCopyEntireKit}
-            className={`inline-flex items-center gap-1.5 rounded-sm border px-3.5 py-2 text-[12px] font-medium transition-colors ${
+            disabled={isOutdated}
+            className={`inline-flex items-center gap-1.5 rounded-sm border px-3.5 py-2 text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
               copiedAll
                 ? "border-ok/60 bg-ok/15 text-ok"
                 : "border-line-strong bg-surface text-ink hover:border-accent/60 hover:bg-card"
             }`}
+            title={isOutdated ? "Cannot copy outdated kit" : undefined}
           >
             {copiedAll ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copiedAll ? "Copied kit" : "Copy all"}
@@ -198,8 +200,9 @@ export function ReleaseKitStage({
             <button
               type="button"
               onClick={() => handleExport("md")}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-accent transition-colors hover:bg-accent hover:text-canvas"
-              title="Export Markdown (.md)"
+              disabled={isOutdated}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
+              title={isOutdated ? "Cannot export outdated kit" : "Export Markdown (.md)"}
             >
               <Download className="h-3.5 w-3.5" />
               .md
@@ -208,8 +211,9 @@ export function ReleaseKitStage({
             <button
               type="button"
               onClick={() => handleExport("txt")}
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas"
-              title="Export Plain Text (.txt)"
+              disabled={isOutdated}
+              className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
+              title={isOutdated ? "Cannot export outdated kit" : "Export Plain Text (.txt)"}
             >
               <FileText className="h-3.5 w-3.5" />
               .txt
@@ -218,8 +222,9 @@ export function ReleaseKitStage({
             <button
               type="button"
               onClick={() => handleExport("json")}
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas"
-              title="Export JSON (.json)"
+              disabled={isOutdated}
+              className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
+              title={isOutdated ? "Cannot export outdated kit" : "Export JSON (.json)"}
             >
               <FileJson className="h-3.5 w-3.5" />
               .json
@@ -264,6 +269,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.youtubeTitles)}
             onUndo={() => onUndoSection("youtubeTitles")}
             isRefining={Boolean(refiningSections.youtubeTitles)}
+            isDisabled={isOutdated}
             error={sectionErrors.youtubeTitles ?? null}
             onRefine={(action, note) => onRefineSection("youtubeTitles", action, note)}
             availableActions={["regenerate", "shorter", "engaging", "cinematic"]}
@@ -355,6 +361,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.youtubeDescription)}
             onUndo={() => onUndoSection("youtubeDescription")}
             isRefining={Boolean(refiningSections.youtubeDescription)}
+            isDisabled={isOutdated}
             error={sectionErrors.youtubeDescription ?? null}
             onRefine={(action, note) =>
               onRefineSection("youtubeDescription", action, note)
@@ -389,6 +396,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.hashtags)}
             onUndo={() => onUndoSection("hashtags")}
             isRefining={Boolean(refiningSections.hashtags)}
+            isDisabled={isOutdated}
             error={sectionErrors.hashtags ?? null}
             onRefine={(action, note) => onRefineSection("hashtags", action, note)}
             availableActions={["regenerate", "shorter"]}
@@ -432,6 +440,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.instagramCaption)}
             onUndo={() => onUndoSection("instagramCaption")}
             isRefining={Boolean(refiningSections.instagramCaption)}
+            isDisabled={isOutdated}
             error={sectionErrors.instagramCaption ?? null}
             onRefine={(action, note) =>
               onRefineSection("instagramCaption", action, note)
@@ -471,6 +480,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.shortFormConcept)}
             onUndo={() => onUndoSection("shortFormConcept")}
             isRefining={Boolean(refiningSections.shortFormConcept)}
+            isDisabled={isOutdated}
             error={sectionErrors.shortFormConcept ?? null}
             onRefine={(action, note) =>
               onRefineSection("shortFormConcept", action, note)
@@ -563,6 +573,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.thumbnailConcept)}
             onUndo={() => onUndoSection("thumbnailConcept")}
             isRefining={Boolean(refiningSections.thumbnailConcept)}
+            isDisabled={isOutdated}
             error={sectionErrors.thumbnailConcept ?? null}
             onRefine={(action, note) =>
               onRefineSection("thumbnailConcept", action, note)
@@ -663,6 +674,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.thumbnailPrompt)}
             onUndo={() => onUndoSection("thumbnailPrompt")}
             isRefining={Boolean(refiningSections.thumbnailPrompt)}
+            isDisabled={isOutdated}
             error={sectionErrors.thumbnailPrompt ?? null}
             onRefine={(action, note) =>
               onRefineSection("thumbnailPrompt", action, note)
@@ -697,6 +709,7 @@ export function ReleaseKitStage({
             canUndo={Boolean(sectionHistory.pinnedComment)}
             onUndo={() => onUndoSection("pinnedComment")}
             isRefining={Boolean(refiningSections.pinnedComment)}
+            isDisabled={isOutdated}
             error={sectionErrors.pinnedComment ?? null}
             onRefine={(action, note) =>
               onRefineSection("pinnedComment", action, note)
