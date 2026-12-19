@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-canvas: #0D0D0C;
+  --color-surface: #141412;
+  --color-card: #191816;
+  --color-card-hover: #21201D;
+  --color-line: #2B2823;
+  --color-line-strong: #3E3932;
+
+  --color-ink: #F3EFE6;
+  --color-ink-muted: #B8B0A1;
+  --color-ink-dim: #7F776A;
+
+  --color-accent: #E06D3B;
+  --color-accent-hover: #F28352;
+  --color-accent-soft: #291811;
+
+  --color-ok: #6BA384;
+  --color-warn: #D4A257;
+  --color-err: #C85A53;
+
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #0D0D0C;
+  color: #F3EFE6;
+}
+
+html,
+body {
+  background-color: #0D0D0C;
+  color: #F3EFE6;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+/* Subtle analog film grain overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid #E06D3B;
+  outline-offset: 2px;
+}
+
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0D0D0C;
+}
+::-webkit-scrollbar-thumb {
+  background: #2B2823;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3E3932;
+}
+
+/* Subtle entrance transition */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-stage-in {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-stage-in {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
