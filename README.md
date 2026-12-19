@@ -1,0 +1,145 @@
+# AfterCut — AI Release Studio
+
+> **One idea. A complete release campaign.**
+
+AfterCut is a focused AI release studio built for independent film and music teams. Instead of jumping straight from a prompt to generic titles and hashtags, AfterCut asks you to **compare three distinct creative marketing directions first** — then generates, refines, previews, and exports a complete, consistent release kit anchored to the direction you choose.
+
+Built for **The Moon Devs — Idea Machine** hiring challenge.
+
+---
+
+## Why AfterCut?
+
+Most AI title generators produce one-off, disconnected copy. Real film and music teams spend repetitive hours making sure YouTube titles, descriptions, hashtags, Instagram captions, teaser concepts, and thumbnail direction all feel like they belong to the same release.
+
+AfterCut solves that with a three-stage studio workflow:
+
+1. **01 · Creative Brief** — Enter a short film synopsis or song concept, plus optional genre, mood, audience, language, verified credits, and release date.
+2. **02 · Creative Direction** — Gemini generates **three meaningfully different campaign strategies** tailored to your piece (hook, tone, visual direction, thumbnail concept, sample title). Pick the angle that fits.
+3. **03 · Release Kit** — Generate a complete 8-section release kit aligned to that direction:
+   - **A. YouTube Titles** (5 options, live 100-char limit counter, click to select)
+   - **B. YouTube Description** (hook, overview, CTA, verified credits only)
+   - **C. Hashtags** (8–12 unique `#tags`, deduplicated)
+   - **D. Instagram Caption**
+   - **E. Short-Form Video Concept** (text-based 15–30s promo plan)
+   - **F. Thumbnail Concept** (subject, composition, lighting, palette, text overlay)
+   - **G. Thumbnail AI Image Prompt** (ready-to-paste text prompt)
+   - **H. Pinned YouTube Comment**
+
+Every section supports **manual editing**, **one-click copy**, **per-section AI refinement** (`Regenerate`, `Shorter`, `More engaging`, `More cinematic`, or a custom note), and **undo** for the previous version. The sticky **Live Preview** updates instantly as you edit or switch titles, and the entire kit exports to **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **JSON (`.json`)**.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Browser Studio UI (Next.js App Router)"] -->|localStorage draft| LS[("Local Draft Storage")]
+    U -->|POST /api/directions| D["Directions Route (Zod)"]
+    U -->|POST /api/release-kit| K["Release Kit Route (Zod)"]
+    U -->|POST /api/refine| R["Refine Section Route (Zod)"]
+    U -->|GET /api/status| S["Status Route"]
+    D --> G["Server Gemini Client (@google/genai)"]
+    K --> G
+    R --> G
+    G -->|Structured JSON + Schema| M["Gemini API (gemini-3.5-flash-lite)"]
+```
+
+- **No database, no auth, no heavy orchestration frameworks.**
+- **Server-side Gemini calls only.** `GEMINI_API_KEY` is never exposed to the client or stored in `localStorage`.
+- **Untrusted input isolation.** Creative briefs are wrapped in explicit delimiters and system rules forbid inventing credits, streaming links, awards, release dates, or fake analytics.
+
+---
+
+## Tech Stack
+
+- **Next.js 15** (App Router) & **React 19**
+- **TypeScript**
+- **Tailwind CSS v4**
+- **Google Gemini API** via official `@google/genai` SDK (default: `gemini-3.5-flash-lite`, configurable via `GEMINI_MODEL`)
+- **Zod** for request and structured response validation
+- **Lucide React** for UI icons
+- **Vitest** for unit and mocked API route tests
+- **localStorage** for client-side draft persistence
+
+---
+
+## Getting Started
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+Copy `.env.example` to `.env.local` and add your Gemini API key:
+
+```bash
+cp .env.example .env.local
+```
+
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+### 3. Run locally
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+### 4. Verify & test
+
+```bash
+npm run typecheck
+npm run test
+npm run lint
+npm run build
+```
+
+---
+
+## Demo Mode
+
+No API key configured (or just exploring)? Click **Try an example** or pick a project in **Explore Instantly** to open curated sample data for:
+
+- **Frequency 404** — Short film (Science fiction thriller)
+- **Midnight Letters** — Music (Indie pop)
+
+Sample Mode is explicitly labelled as curated sample data and never silently substitutes for failed live Gemini requests.
+
+---
+
+## Security & Privacy Notes
+
+- `GEMINI_API_KEY` is read strictly on the server inside API routes.
+- All user briefs and refinement notes are validated with Zod (length limits and shape checks) before reaching Gemini.
+- A lightweight in-memory request limiter is included for local/single-instance protection. In serverless deployments (e.g., Vercel), global usage protection relies on your Gemini project's quota and rate-limit controls.
+- Drafts are saved locally in your browser only — no server-side database is used.
+
+---
+
+## Limitations & Future Improvements
+
+**Current limitations:**
+- Single active local draft per browser (no cloud sync or team sharing yet).
+- Short-form video concept and thumbnail prompt are text blueprints, not generated media files.
+- Rate limiting in API routes is best-effort per instance rather than distributed.
+
+**What I would add next:**
+- Multiple saved local projects with rename/delete and a lightweight project switcher.
+- Direct image thumbnail generation from the Thumbnail AI Prompt using an image model.
+- Team share links (read-only release kit snapshots) for director/artist review sign-off.
+- Optional distributed rate limiting (e.g., Upstash Redis) for high-traffic public use.
+
+---
+
+## Assignment Links
+
+- **GitHub Repository:** [https://github.com/rakinmohammedrafeeq/aftercut](https://github.com/rakinmohammedrafeeq/aftercut)
+- **Live Deployment:** *(to be added after Vercel deployment completes)*
