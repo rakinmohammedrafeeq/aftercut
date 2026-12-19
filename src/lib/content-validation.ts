@@ -35,11 +35,11 @@ const UNSUPPORTED_PATTERNS = {
     /full song at/i,
   ],
   platformInventions: [
-    /on netflix/i,
-    /on youtube/i,
-    /on spotify/i,
-    /on apple music/i,
-    /on amazon/i,
+    /\bon netflix\b/i,
+    /\bon spotify\b/i,
+    /\bon apple music\b/i,
+    /\bon amazon prime\b/i,
+    /\bon disney\+/i,
   ],
 };
 
@@ -95,6 +95,16 @@ export function validateReleaseKitFactuality(
     }
   }
 
+  for (const pattern of UNSUPPORTED_PATTERNS.platformInventions) {
+    if (pattern.test(description)) {
+      warnings.push({
+        field: "youtubeDescription",
+        issue: "Claims third-party streaming platform without supporting information",
+        pattern: pattern.source,
+      });
+    }
+  }
+
   // Check Instagram caption
   const caption = kit.instagramCaption;
 
@@ -125,6 +135,16 @@ export function validateReleaseKitFactuality(
       warnings.push({
         field: "instagramCaption",
         issue: "Contains availability claim without supporting information",
+        pattern: pattern.source,
+      });
+    }
+  }
+
+  for (const pattern of UNSUPPORTED_PATTERNS.platformInventions) {
+    if (pattern.test(caption)) {
+      warnings.push({
+        field: "instagramCaption",
+        issue: "Claims third-party streaming platform without supporting information",
         pattern: pattern.source,
       });
     }
@@ -172,6 +192,16 @@ export function validateTextContent(
       warnings.push({
         field,
         issue: "Claims link without supporting information",
+        pattern: pattern.source,
+      });
+    }
+  }
+
+  for (const pattern of UNSUPPORTED_PATTERNS.platformInventions) {
+    if (pattern.test(text)) {
+      warnings.push({
+        field,
+        issue: "Claims third-party streaming platform without supporting information",
         pattern: pattern.source,
       });
     }

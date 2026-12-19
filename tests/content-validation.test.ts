@@ -149,4 +149,16 @@ describe("validateTextContent", () => {
     const warnings = validateTextContent(text, "youtubeDescription", briefWithoutCreator);
     expect(warnings).toEqual([]);
   });
+
+  it("flags unsupported third-party platform claims without rejecting YouTube context", () => {
+    expect(
+      validateTextContent("Premiering on Netflix this Friday.", "youtubeDescription", briefWithoutCreator).length
+    ).toBeGreaterThan(0);
+    expect(
+      validateTextContent("Listen on Spotify.", "instagramCaption", briefWithoutCreator).length
+    ).toBeGreaterThan(0);
+    expect(
+      validateTextContent("Subscribe here on YouTube for upcoming releases.", "youtubeDescription", briefWithoutCreator)
+    ).toEqual([]);
+  });
 });
