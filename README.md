@@ -36,26 +36,6 @@ Every section supports **manual editing**, **one-click copy**, **per-section AI 
 
 ---
 
-## Screenshots
-
-### Stage 01 — Creative Brief
-![Creative Brief Stage](./docs/screenshots/01-brief-stage.png)
-*Enter your project concept, genre, mood, and optional studio details*
-
-### Stage 02 — Creative Directions
-![Creative Directions Stage](./docs/screenshots/02-directions-stage.png)
-*Compare three AI-generated marketing angles with sample titles, tone, and visual direction*
-
-### Stage 03 — Release Kit Editor
-![Release Kit Editor](./docs/screenshots/03-kit-stage.png)
-*Edit, refine, and export your complete release campaign with live preview*
-
-### Demo Mode
-![Demo Mode](./docs/screenshots/04-demo-mode.png)
-*Explore curated sample projects (Frequency 404, Midnight Letters) without an API key*
-
----
-
 ## Architecture
 
 ```mermaid
