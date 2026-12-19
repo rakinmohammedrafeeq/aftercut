@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { KitSectionCard } from "./KitSectionCard";
 import { ReleasePreview } from "./ReleasePreview";
+import { YOUTUBE_TITLE_MAX_LENGTH } from "@/lib/constants";
 import {
   copyToClipboard,
   downloadExportFile,
@@ -270,7 +271,7 @@ export function ReleaseKitStage({
             <div className="space-y-2.5">
               {releaseKit.youtubeTitles.map((title, idx) => {
                 const isSelected = idx === selectedTitleIndex;
-                const overLimit = title.length > 100;
+                const overLimit = title.length > YOUTUBE_TITLE_MAX_LENGTH;
 
                 if (editing.youtubeTitles) {
                   return (
@@ -281,7 +282,7 @@ export function ReleaseKitStage({
                       <input
                         type="text"
                         value={title}
-                        maxLength={120}
+                        maxLength={YOUTUBE_TITLE_MAX_LENGTH}
                         onChange={(e) => {
                           const next = [...releaseKit.youtubeTitles];
                           next[idx] = e.target.value;
@@ -296,7 +297,7 @@ export function ReleaseKitStage({
                           overLimit ? "text-err" : "text-ink-dim"
                         }`}
                       >
-                        {title.length}/100
+                        {title.length}/{YOUTUBE_TITLE_MAX_LENGTH}
                       </span>
                     </div>
                   );
@@ -334,7 +335,7 @@ export function ReleaseKitStage({
                         overLimit ? "text-err" : "text-ink-dim"
                       }`}
                     >
-                      {title.length}/100
+                      {title.length}/{YOUTUBE_TITLE_MAX_LENGTH}
                     </span>
                   </button>
                 );

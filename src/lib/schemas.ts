@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { YOUTUBE_TITLE_MAX_LENGTH } from "./constants";
 
 export const ContentTypeSchema = z.enum(["film", "music"]);
 
@@ -27,7 +28,7 @@ export const CreativeDirectionSchema = z.object({
   id: z.string().trim().min(1).max(64),
   name: z.string().trim().min(2).max(100),
   strategy: z.string().trim().min(10).max(600),
-  sampleTitle: z.string().trim().min(4).max(100),
+  sampleTitle: z.string().trim().min(4).max(YOUTUBE_TITLE_MAX_LENGTH),
   audienceHook: z.string().trim().min(6).max(300),
   tone: z.string().trim().min(2).max(120),
   visualDirection: z.string().trim().min(6).max(400),
@@ -56,7 +57,7 @@ export const ThumbnailConceptSchema = z.object({
 
 export const ReleaseKitSchema = z.object({
   youtubeTitles: z
-    .array(z.string().trim().min(3).max(100))
+    .array(z.string().trim().min(3).max(YOUTUBE_TITLE_MAX_LENGTH))
     .min(5)
     .max(5),
   youtubeDescription: z.string().trim().min(20).max(3000),

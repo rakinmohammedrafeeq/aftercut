@@ -73,6 +73,8 @@ export const LANGUAGES = [
   "Korean",
 ];
 
+export const YOUTUBE_TITLE_MAX_LENGTH = 100;
+
 export const STORAGE_KEY = "aftercut:draft:v1";
 export const PROJECTS_STORAGE_KEY = "aftercut:projects:v1";
 

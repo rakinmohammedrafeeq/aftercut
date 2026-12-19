@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import { z } from "zod";
+import { YOUTUBE_TITLE_MAX_LENGTH } from "./constants";
 import {
   DirectionsResponseSchema,
   ReleaseKitSchema,
@@ -253,7 +254,7 @@ const RELEASE_KIT_SCHEMA: Schema = {
 };
 
 function sanitizeTitles(titles: string[]): string[] {
-  return titles.slice(0, 5).map((t) => t.trim().slice(0, 100));
+  return titles.slice(0, 5).map((t) => t.trim().slice(0, YOUTUBE_TITLE_MAX_LENGTH));
 }
 
 export async function generateDirections(brief: CreativeBrief): Promise<CreativeDirection[]> {
@@ -270,7 +271,7 @@ export async function generateDirections(brief: CreativeBrief): Promise<Creative
   return data.directions.map((dir, index) => ({
     ...dir,
     id: `dir-${index + 1}`,
-    sampleTitle: dir.sampleTitle.trim().slice(0, 100),
+    sampleTitle: dir.sampleTitle.trim().slice(0, YOUTUBE_TITLE_MAX_LENGTH),
   }));
 }
 
