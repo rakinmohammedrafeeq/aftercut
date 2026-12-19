@@ -9,144 +9,289 @@
 <p align="center">
   <a href="https://aftercut-studio.vercel.app">Live Application</a> ·
   <a href="https://youtu.be/nQkKfLZzZKg">Watch Demo (1:16)</a> ·
-  <a href="https://github.com/rakinmohammedrafeeq/aftercut">GitHub Repository</a>
+  <a href="https://github.com/rakinmohammedrafeeq/aftercut/releases/tag/v1.0.0">Release v1.0.0</a>
 </p>
 
----
+AfterCut helps filmmakers and musicians decide how to pitch a release. Give it a short synopsis or song idea, compare three creative directions, then turn your choice into editable copy for YouTube and Instagram.
 
-## Overview
+**Try it without a key.** Open [AfterCut](https://aftercut-studio.vercel.app) and choose **Frequency 404** (film) or **Midnight Letters** (music) under **Explore Instantly**. These projects use curated sample data.
 
-AfterCut is an AI-powered creative release studio for independent filmmakers and musicians. Instead of jumping straight from a prompt to disconnected titles and hashtags, AfterCut guides creators through **comparing three distinct creative marketing directions first** — then generates, refines, previews, and exports a complete release kit anchored to the direction they choose.
+## Contents
 
-## Product Screenshots
+| Explore the product | Understand the code | Run and maintain |
+| --- | --- | --- |
+| [Workflow](#workflow) | [Architecture](#architecture) | [Getting started](#getting-started) |
+| [Screenshots](#screenshots) | [API reference](#api-reference) | [Testing](#testing) |
+| [Release kit](#release-kit) | [Generation checks](#generation-checks) | [Deployment](#deployment) |
+| [Editing and exports](#editing-and-exports) | [Draft safety](#draft-safety) | [Troubleshooting](#troubleshooting) |
+| [Roadmap](#roadmap) | [Project structure](#project-structure) | [Author](#author) |
 
-### 01 · Creative Brief
-![AfterCut Creative Brief stage](docs/screenshots/01-brief-stage.png)
+## Workflow
 
-### 02 · Creative Direction
-![AfterCut Creative Direction stage](docs/screenshots/02-directions-stage.png)
+In the [walkthrough](https://youtu.be/nQkKfLZzZKg), a Bengaluru bus conductor finds a ticket in his own name, dated tomorrow. Which part of that story would make someone click?
 
-### 03 · Release Kit & Live Preview
-![AfterCut Release Kit stage](docs/screenshots/03-kit-stage.png)
+| Direction | What leads the pitch | Sample title |
+| --- | --- | --- |
+| The Midnight Mystery | The unexplained ticket | Last Stop, Indiranagar — A Midnight Mystery Short Film |
+| The Nocturnal Routine | A familiar job turning strange | The Last Bus Home Might Not Be Real |
+| The Existential Route | A choice between fate and free will | Last Stop, Indiranagar — When Tomorrow Arrives Early |
 
-## Core Workflow
-
-1. **Creative Brief** — Enter a short film synopsis or song concept along with optional genre, mood, audience, language, verified credits, and release date.
-2. **Creative Direction** — Gemini generates three meaningfully different campaign strategies (hook, tone, visual direction, thumbnail concept, and sample title) tailored to the release.
-3. **Release Kit** — Generate and edit eight aligned sections:
-   - **YouTube Titles** (5 options, live 100-character validation, click to select)
-   - **YouTube Description** (hook, overview, CTA, verified credits only)
-   - **Hashtags** (8–12 unique deduplicated tags)
-   - **Instagram Caption**
-   - **Short-Form Video Concept** (text-based 15–30 second promotional plan)
-   - **Thumbnail Concept** (subject, composition, lighting, palette, optional text overlay)
-   - **Thumbnail AI Image Prompt** (ready-to-paste image-generation prompt)
-   - **Pinned YouTube Comment**
-
-## Key Features
-
-- **Per-section editing & refinement** — Edit any section manually, copy in one click, refine with Gemini (`Regenerate`, `Shorter`, `More engaging`, `More cinematic`, or a custom note), and undo the previous version.
-- **Live Release Preview** — Sticky Video and Caption previews sync immediately as you edit copy or change your selected YouTube title.
-- **Complete Title Validation** — Shared rules enforce the 3–100 character publishing range across every title in the kit before copying or exporting.
-- **Release Context Protection** — Direction snapshots and fingerprints detect stale kits when the brief or selected direction changes, preserving original generation metadata and blocking stale exports or AI refinements.
-- **Factual Grounding** — System rules and server-side validation prevent fabricated credits, release dates, streaming platforms, or promotional links.
-- **Bounded Error Recovery** — Transient Gemini high-demand (`503`) responses retry with exponential backoff while preserving drafts and distinguishing configuration, quota, model, and availability errors.
-- **Multi-format Exports** — Export complete release kits as **Markdown (`.md`)**, **Plain Text (`.txt`)**, or **JSON (`.json`)**.
-- **Explicit Sample Mode** — Curated sample projects let visitors explore the full workflow without an API key and never silently replace failed live requests.
-
-## Architecture
+The demo follows **The Nocturnal Routine**. The idea of an endless shift carries through to the selected title, *Some Shifts Never End*, and the thumbnail concept of a conductor holding a ticket against a rain-streaked window.
 
 ```mermaid
 flowchart LR
-    U["Browser Studio UI (Next.js App Router)"] -->|localStorage draft| LS[("Local Draft Storage")]
-    U -->|POST /api/directions| D["Directions Route (Zod)"]
-    U -->|POST /api/release-kit| K["Release Kit Route (Zod)"]
-    U -->|POST /api/refine| R["Refine Section Route (Zod)"]
-    U -->|GET /api/status| S["Status Route"]
-    D --> G["Server Gemini Client (@google/genai)"]
-    K --> G
-    R --> G
-    G -->|Structured JSON + Schema| M["Gemini API (gemini-3.5-flash-lite)"]
+    A[Creative brief] --> B[Compare three pitches]
+    B --> C[Choose one angle]
+    C --> D[Build release kit]
+    D --> E[Edit and preview]
+    E --> F[Export]
+    E -->|Refine one section| E
 ```
 
-- Server-side Gemini calls only; `GEMINI_API_KEY` is never exposed to the client or stored in `localStorage`.
-- No database or authentication required; drafts persist locally in the browser.
-- Untrusted brief inputs are isolated in explicit XML-style delimiters.
+## Screenshots
 
-## Tech Stack
+**Creative brief** · Describe the film or track, then set the genre and mood.
 
-- **Next.js 15** (App Router) & **React 19**
-- **TypeScript** (strict mode)
-- **Tailwind CSS v4**
-- **Google Gemini API** via `@google/genai` (default: `gemini-3.5-flash-lite`, configurable via `GEMINI_MODEL`)
-- **Zod** for request and structured response validation
-- **Lucide React** for icons
-- **Vitest** for unit and mocked API route tests
-- **Browser `localStorage`** for draft persistence
+![AfterCut brief with the synopsis for Last Stop, Indiranagar](docs/screenshots/01-brief-stage.png)
+
+**Direction comparison** · Review a sample title, hook and visual approach for each pitch.
+
+![Three campaign directions displayed side by side](docs/screenshots/02-directions-stage.png)
+
+**Release kit** · Choose a title and see how it reads alongside the description and tags.
+
+![Release kit editor beside the live video preview](docs/screenshots/03-kit-stage.png)
+
+[Back to contents](#contents)
+
+## Release kit
+
+| Section | What you get |
+| --- | --- |
+| YouTube titles | Five options with live character counts |
+| YouTube description | A hook, synopsis, call to action and space for supplied credits |
+| Hashtags | Deduplicated tags formatted for copying |
+| Instagram caption | Social copy in the selected tone |
+| Short-form video concept | A 15–30 second plan with a hook, shot sequence and closing prompt |
+| Thumbnail concept | Subject, framing, lighting, palette and optional overlay text |
+| Thumbnail prompt | A text prompt for an image generation tool |
+| Pinned comment | A question to start a conversation with viewers |
+
+AfterCut produces text and creative briefs. It does not render videos, generate thumbnail images or publish to social platforms.
+
+## Editing and exports
+
+Select a title to update the **Video** preview, or switch to **Caption** to review Instagram copy. Each section supports manual editing. Depending on the section, you can regenerate it, shorten it, adjust the tone or give a custom instruction. **Undo** restores the previous version of that section.
+
+Use **Copy all** for a quick handoff, **Markdown** for formatted notes, **plain text** for pasting into a publishing tool, or **JSON** for another application. All five titles must be 3–100 characters long before bulk copy or export.
+
+[Back to contents](#contents)
 
 ## Getting Started
 
-### 1. Install dependencies
+Use Node.js 22 LTS with npm and Git. Run these commands in a terminal.
 
 ```bash
-npm install
-```
-
-### 2. Configure environment variables
-
-Copy `.env.example` to `.env.local` and set your Gemini API key:
-
-```bash
-cp .env.example .env.local
-```
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-3.5-flash-lite
-```
-
-### 3. Run locally
-
-```bash
+git clone https://github.com/rakinmohammedrafeeq/aftercut.git
+cd aftercut
+npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000). You can explore the built-in samples immediately.
 
-### 4. Running checks
+For **live generation**, copy `.env.example` to `.env.local` in the project root. On macOS or Linux, run `cp .env.example .env.local`. In Windows PowerShell, run `Copy-Item .env.example .env.local`.
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Required for live requests. Replace the placeholder with your own key. |
+| `GEMINI_MODEL` | Optional model override. The default is `gemini-3.5-flash-lite`. |
+
+Restart the dev server after changing these values. Keep the key on the server and out of Git. **Gemini configured** means a key is present. **Connected** means a request succeeded during this session.
+
+[Back to contents](#contents)
+
+## Architecture
+
+The studio runs on Next.js 15 with the App Router, React 19 and TypeScript. Tailwind CSS and Lucide provide the interface. The server uses the Google Gen AI SDK and Zod for structured generation and validation.
+
+```mermaid
+flowchart TB
+    UI[Studio in the browser] <-->|One draft| LS[Browser localStorage]
+    UI -->|Open sample| S[Curated projects]
+    UI -->|Live request| API[Next.js route handlers]
+    API --> V[Rate limit and input validation]
+    V --> G[Server Gemini client]
+    G <-->|Prompt and structured JSON| M[Gemini API]
+    G --> C[Response checks]
+    C -->|Result or error| UI
+```
+
+Live requests send the relevant brief and editing context to Gemini through the server. Only include material you have permission to share. The studio has no account system or cloud draft database.
+
+## API reference
+
+All POST routes accept JSON. The [request and response schemas](src/lib/schemas.ts) define the field names and limits.
+
+| Method and path | Input | Successful response |
+| --- | --- | --- |
+| `GET /api/status` | None | `geminiConfigured` and `model` |
+| `POST /api/directions` | `brief` | `directions`, an array of three pitches |
+| `POST /api/release-kit` | `brief`, full `direction` object | `releaseKit` |
+| `POST /api/refine` | `brief`, `direction`, `section`, `action`, `currentValue`, optional `customInstruction` | `section` and its updated `value` |
+
+**Example request** · Send this body to `POST /api/directions` with `Content-Type: application/json`.
+
+```json
+{
+  "brief": {
+    "contentType": "film",
+    "title": "Last Stop, Indiranagar",
+    "concept": "On the last bus in Bengaluru, a conductor finds a ticket dated tomorrow with his own name on it.",
+    "genre": "Mystery",
+    "mood": "Tense and atmospheric"
+  }
+}
+```
+
+Use `film` or `music` for the format. A working title takes 2–120 characters and a concept takes 15–2,000. For the next call, pass the chosen direction object along with the same brief.
+
+```mermaid
+sequenceDiagram
+    participant U as Creator
+    participant B as Studio
+    participant A as Server
+    U->>B: Enter a brief
+    B->>A: POST /api/directions
+    A-->>B: Three pitches
+    U->>B: Choose a pitch
+    B->>A: POST /api/release-kit
+    A-->>B: Eight sections
+    opt Refine a single section
+        U->>B: Ask for a shorter caption
+        B->>A: POST /api/refine
+        A-->>B: Updated caption
+        B-->>U: Refresh preview and keep undo history
+    end
+```
+
+[Back to contents](#contents)
+
+## Generation checks
+
+The server requests structured JSON and validates its shape. It normalizes hashtags and checks generated release copy for patterns such as unsupported credits, dates and streaming claims. These checks can miss mistakes. Review factual details before publishing.
+
+```mermaid
+flowchart TD
+    A[Generate a release kit] --> B{Schema valid?}
+    B -->|No| C[Return an error]
+    B -->|Yes| D[Normalize and check claims]
+    D --> E{Unsupported claim detected?}
+    E -->|No| F[Return the kit]
+    E -->|Yes| G{Already retried?}
+    G -->|No| H[Generate once more]
+    H --> B
+    G -->|Yes| I[Return HTTP 422]
+```
+
+Refined descriptions and Instagram captions also undergo claim checks. A rejected refinement returns an error. Separately, the Gemini client can retry transient service failures up to twice with increasing delays.
+
+## Draft safety
+
+The browser keeps one active project in `localStorage`. AfterCut records the brief and direction used for a kit, so switching pitches cannot silently relabel existing copy.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Brief
+    Brief --> Directions: Generate pitches
+    Directions --> Current: Build a kit
+    Current --> Current: Edit a section
+    Current --> Outdated: Change brief or direction
+    Outdated --> Directions: Refresh pitches
+    Outdated --> Current: Rebuild with a valid direction
+    Current --> Exported: Validate titles and export
+    Exported --> Current: Continue editing
+```
+
+An outdated kit still shows its original direction. Bulk copy, export and AI refinement stay disabled while it is outdated. Export a copy before clearing browser data or switching devices.
+
+[Back to contents](#contents)
+
+## Project structure
+
+| Path | Responsibility |
+| --- | --- |
+| [src/app](src/app) | Next.js pages, app layout and global styles |
+| [src/app/api](src/app/api) | Status, direction, kit and refinement endpoints |
+| [src/components/AfterCutStudio.tsx](src/components/AfterCutStudio.tsx) | Stage transitions, draft state and request handling |
+| [src/lib/prompts.ts](src/lib/prompts.ts) | Instructions and context for each generation task |
+| [src/lib/gemini.ts](src/lib/gemini.ts) | Model calls, response handling and retries |
+| [src/lib/content-validation.ts](src/lib/content-validation.ts) | Checks for unsupported claims |
+| [src/lib/storage.ts](src/lib/storage.ts) | Saving and restoring local drafts |
+| [src/lib/export.ts](src/lib/export.ts) | Title checks and output formatting |
+| [tests](tests) | Vitest suites for schemas, claims, exports and mocked API routes |
+
+## Testing
 
 ```bash
 npm run typecheck
-npm run test
 npm run lint
+npm run test
 npm run build
 ```
 
-Current automated suite: **41 passing tests** across schemas, factual validation, export constraints, and API route error handling, with zero TypeScript or ESLint errors.
+Use `npm run test:watch` while developing. The mocked route tests do not verify live Gemini availability. To check a deployment, generate three pitches from a new brief, select the second, build the kit and refine one section. Then switch directions and confirm the old kit is marked outdated.
 
-## Demo Mode
+## Deployment
 
-Open **Try an example** or **Explore Instantly** to inspect curated sample projects:
+The [live app](https://aftercut-studio.vercel.app) runs on Vercel. To deploy your own copy, import the repository with the **Next.js** preset and the repository root as the project directory. Keep the default output settings. Add the server variables from [Getting started](#getting-started) to the target environment, then deploy again after any configuration change.
 
-- **Frequency 404** — Short film (Science fiction thriller)
-- **Midnight Letters** — Music (Indie pop)
+The [in-memory limiter](src/lib/rate-limit.ts) allows 25 requests per client key per minute on each instance. Separate server instances do not share counters. Monitor provider quotas if you host a public deployment.
 
-Sample Mode is always explicitly labelled.
+## Troubleshooting
 
-## Limitations & Future Improvements
+| Symptom | What to check |
+| --- | --- |
+| Live generation is unavailable | Check that the key is present in the running environment. Restart locally or redeploy after edits. |
+| HTTP 400 | Check the JSON body, required fields and lengths against the schemas. |
+| HTTP 422 | Review factual claims and add confirmed details to the brief before retrying. |
+| HTTP 429 | Wait for the request window to reset and check provider quota. |
+| Temporary provider error | Wait briefly and retry. Curated samples are available separately. |
+| Export is disabled | Check all five title lengths and rebuild an outdated kit. |
 
-**Current limitations**
-- Single active local draft per browser (no cloud sync or multi-user collaboration).
-- Short-form video concept and thumbnail prompt are text blueprints, not rendered media files.
-- API rate limiting is best-effort per serverless instance; global quota protection relies on Gemini project limits.
+[Back to contents](#contents)
 
-**Potential next steps**
-- Multi-project local library with switching, renaming, and deletion.
-- Direct thumbnail image generation from the Thumbnail AI Prompt.
-- Read-only share links for director/artist review sign-off.
-- Distributed rate limiting for high-traffic public deployments.
+## Roadmap
 
-## Project Links
+- Save multiple projects locally so a creator can switch between releases.
+- Add read-only review links for a director or artist to approve copy.
+- Turn the thumbnail prompt into an optional image preview.
 
-- **Live Deployment:** [https://aftercut-studio.vercel.app](https://aftercut-studio.vercel.app)
-- **GitHub Repository:** [https://github.com/rakinmohammedrafeeq/aftercut](https://github.com/rakinmohammedrafeeq/aftercut)
+---
+
+<div align="center">
+
+  <h3>AfterCut</h3>
+
+  <p>One idea. A complete release campaign.</p>
+
+  <p>
+    Built by
+    <a href="https://rakinmohammedrafeeq.vercel.app">Rakin Mohammed Rafeeq</a>
+  </p>
+
+  <p>
+    <a href="https://rakinmohammedrafeeq.vercel.app">Portfolio</a> •
+    <a href="https://github.com/rakinmohammedrafeeq">GitHub</a> •
+    <a href="https://www.linkedin.com/in/rakinmohammedrafeeq">LinkedIn</a>
+  </p>
+
+  <p>
+    <a href="https://aftercut-studio.vercel.app">Live App</a> •
+    <a href="https://youtu.be/nQkKfLZzZKg">Watch Demo</a> •
+    <a href="https://github.com/rakinmohammedrafeeq/aftercut/issues">Report an Issue</a>
+  </p>
+
+  <p><a href="#contents">↑ Back to Contents</a></p>
+
+</div>
