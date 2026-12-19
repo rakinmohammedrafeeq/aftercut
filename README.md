@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://aftercut-studio.vercel.app">Live Application</a> ·
+  <a href="https://youtu.be/nQkKfLZzZKg">Watch Demo (1:16)</a> ·
   <a href="https://github.com/rakinmohammedrafeeq/aftercut">GitHub Repository</a>
 </p>
 
