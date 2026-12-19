@@ -34,6 +34,7 @@ interface ReleaseKitStageProps {
   projectName: string;
   brief: CreativeBrief;
   direction: CreativeDirection | null;
+  pendingDirection?: CreativeDirection | null;
   releaseKit: ReleaseKit;
   selectedTitleIndex: number;
   onSelectTitle: (index: number) => void;
@@ -63,6 +64,7 @@ export function ReleaseKitStage({
   projectName,
   brief,
   direction,
+  pendingDirection,
   releaseKit,
   selectedTitleIndex,
   onSelectTitle,
@@ -187,8 +189,16 @@ export function ReleaseKitStage({
             <span className="text-ink font-medium">{brief.title}</span>
             {direction && (
               <>
-                {" · "}Direction:{" "}
+                {" · "}Generated for:{" "}
                 <span className="text-accent">{direction.name}</span>
+              </>
+            )}
+            {pendingDirection && (
+              <>
+                {" · "}
+                <span className="text-warn">
+                  Selected awaiting rebuild: {pendingDirection.name}
+                </span>
               </>
             )}
           </p>
@@ -278,7 +288,18 @@ export function ReleaseKitStage({
           className="mb-6 rounded-sm border border-warn/40 bg-warn/10 px-4 py-3 text-[13px] text-ink"
         >
           <strong className="font-medium text-warn">Outdated release kit:</strong>{" "}
-          Your brief or selected direction changed since this kit was generated. Click <strong>Rebuild kit</strong> to sync it (your current edits stay until you confirm).
+          {pendingDirection && direction ? (
+            <>
+              This kit was generated for <strong>{direction.name}</strong>, while{" "}
+              <strong>{pendingDirection.name}</strong> is now selected. Click{" "}
+              <strong>Rebuild kit</strong> to generate fresh copy (your current kit and edits stay safe until you confirm).
+            </>
+          ) : (
+            <>
+              Your brief or selected direction changed since this kit was generated. Click{" "}
+              <strong>Rebuild kit</strong> to sync it (your current edits stay until you confirm).
+            </>
+          )}
         </div>
       )}
 

@@ -112,6 +112,13 @@ export function AfterCutStudio() {
     draft.kitBriefFingerprint !== null &&
     draft.kitBriefFingerprint !== currentFingerprint;
 
+  // Preserve the original direction snapshot used to generate the release kit
+  const kitOriginalDirection: CreativeDirection | null = draft.releaseKit
+    ? draft.kitDirectionSnapshot ??
+      draft.directions.find((d) => d.id === draft.kitDirectionId) ??
+      selectedDirection
+    : null;
+
   // Check if the direction content has changed (not just ID)
   const currentDirectionFp = selectedDirection ? computeDirectionFingerprint(selectedDirection) : null;
   const kitDirectionOutdated =
@@ -216,6 +223,7 @@ export function AfterCutStudio() {
         kitBriefFingerprint: fp,
         kitDirectionId: demo.defaultDirectionId,
         kitDirectionFingerprint: directionFp,
+        kitDirectionSnapshot: defaultDirection ? { ...defaultDirection } : null,
         selectedTitleIndex: 0,
         sectionHistory: {},
       });
@@ -350,6 +358,7 @@ export function AfterCutStudio() {
         kitBriefFingerprint: fp,
         kitDirectionId: selectedDirection.id,
         kitDirectionFingerprint: directionFp,
+        kitDirectionSnapshot: { ...selectedDirection },
         selectedTitleIndex: 0,
         sectionHistory: {},
         updatedAt: new Date().toISOString(),
@@ -633,7 +642,8 @@ export function AfterCutStudio() {
           <ReleaseKitStage
             projectName={draft.name}
             brief={draft.brief}
-            direction={selectedDirection}
+            direction={kitOriginalDirection}
+            pendingDirection={kitDirectionSwitched ? selectedDirection : null}
             releaseKit={draft.releaseKit}
             selectedTitleIndex={draft.selectedTitleIndex}
             onSelectTitle={(idx) =>

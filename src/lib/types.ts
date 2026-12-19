@@ -85,7 +85,8 @@ export interface ProjectDraft {
   releaseKit: ReleaseKit | null;
   kitBriefFingerprint: string | null;
   kitDirectionId: string | null;
-  kitDirectionFingerprint: string | null; // New: snapshot of the actual direction content used
+  kitDirectionFingerprint: string | null; // Snapshot fingerprint of the direction content used
+  kitDirectionSnapshot?: CreativeDirection | null; // Original direction used to generate the kit
   selectedTitleIndex: number;
   sectionHistory: Partial<Record<ReleaseKitSectionKey, ReleaseKit[ReleaseKitSectionKey]>>;
 }

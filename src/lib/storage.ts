@@ -23,6 +23,7 @@ export function createEmptyDraft(name = "Untitled Release"): ProjectDraft {
     kitBriefFingerprint: null,
     kitDirectionId: null,
     kitDirectionFingerprint: null,
+    kitDirectionSnapshot: null,
     selectedTitleIndex: 0,
     sectionHistory: {},
   };
@@ -50,10 +51,16 @@ export function loadDraftFromStorage(): ProjectDraft | null {
       window.localStorage.removeItem(STORAGE_KEY);
       return null;
     }
-    // Handle legacy drafts without kitDirectionFingerprint
+    // Handle legacy drafts without kitDirectionFingerprint or kitDirectionSnapshot
     const draft = parsed as ProjectDraft;
     if (draft.kitDirectionFingerprint === undefined) {
       draft.kitDirectionFingerprint = null;
+    }
+    if (draft.kitDirectionSnapshot === undefined) {
+      draft.kitDirectionSnapshot =
+        draft.kitDirectionId
+          ? draft.directions.find((d) => d.id === draft.kitDirectionId) ?? null
+          : null;
     }
     return draft;
   } catch {
