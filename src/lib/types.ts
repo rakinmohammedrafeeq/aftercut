@@ -90,6 +90,14 @@ export interface ProjectDraft {
   sectionHistory: Partial<Record<ReleaseKitSectionKey, ReleaseKit[ReleaseKitSectionKey]>>;
 }
 
+export type GeminiConnectionState =
+  | "checking"
+  | "configured"
+  | "connected"
+  | "unavailable"
+  | "quota_reached"
+  | "config_required";
+
 export interface ApiErrorResponse {
   error: string;
   code:

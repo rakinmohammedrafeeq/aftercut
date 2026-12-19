@@ -16,14 +16,24 @@ import {
   saveDraftToStorage,
 } from "@/lib/storage";
 import type {
+  ApiErrorResponse,
   CreativeBrief,
   CreativeDirection,
+  GeminiConnectionState,
   ProjectDraft,
   RefinementAction,
   ReleaseKit,
   ReleaseKitSectionKey,
   WorkspaceStage,
 } from "@/lib/types";
+
+function mapErrorCodeToConnectionState(code?: ApiErrorResponse["code"]): GeminiConnectionState {
+  if (code === "RATE_LIMITED") return "quota_reached";
+  if (code === "MISSING_API_KEY" || code === "INVALID_API_KEY" || code === "MODEL_UNAVAILABLE") {
+    return "config_required";
+  }
+  return "unavailable";
+}
 
 interface PendingConfirm {
   title: string;
@@ -36,7 +46,7 @@ interface PendingConfirm {
 export function AfterCutStudio() {
   const [draft, setDraft] = useState<ProjectDraft>(() => createEmptyDraft());
   const [hydrated, setHydrated] = useState(false);
-  const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
+  const [geminiState, setGeminiState] = useState<GeminiConnectionState>("checking");
 
   const [briefErrors, setBriefErrors] = useState<
     Partial<Record<keyof CreativeBrief, string>>
@@ -71,16 +81,17 @@ export function AfterCutStudio() {
     saveDraftToStorage(draft);
   }, [draft, hydrated]);
 
-  // Check server Gemini configuration status (never exposes key)
+  // Check server Gemini configuration status (never exposes key or burns quota)
   useEffect(() => {
     let active = true;
     fetch("/api/status")
       .then((res) => res.json())
       .then((data: { geminiConfigured?: boolean }) => {
-        if (active) setGeminiConfigured(Boolean(data.geminiConfigured));
+        if (!active) return;
+        setGeminiState(data.geminiConfigured ? "configured" : "config_required");
       })
       .catch(() => {
-        if (active) setGeminiConfigured(false);
+        if (active) setGeminiState("unavailable");
       });
     return () => {
       active = false;
@@ -239,13 +250,18 @@ export function AfterCutStudio() {
       const data = (await response.json()) as {
         directions?: CreativeDirection[];
         error?: string;
+        code?: ApiErrorResponse["code"];
       };
 
       if (!response.ok || !Array.isArray(data.directions) || data.directions.length !== 3) {
+        if (data.code && data.code !== "VALIDATION_ERROR") {
+          setGeminiState(mapErrorCodeToConnectionState(data.code));
+        }
         setApiError(data.error || "Unable to generate creative directions right now.");
         return;
       }
 
+      setGeminiState("connected");
       const fp = computeBriefFingerprint(briefToUse);
       setDraft((prev) => ({
         ...prev,
@@ -261,6 +277,7 @@ export function AfterCutStudio() {
         updatedAt: new Date().toISOString(),
       }));
     } catch {
+      setGeminiState("unavailable");
       setApiError("Network error while reaching the studio API. Your draft is safe — please retry.");
     } finally {
       inflightRef.current = false;
@@ -310,13 +327,18 @@ export function AfterCutStudio() {
       const data = (await response.json()) as {
         releaseKit?: ReleaseKit;
         error?: string;
+        code?: ApiErrorResponse["code"];
       };
 
       if (!response.ok || !data.releaseKit) {
+        if (data.code && data.code !== "VALIDATION_ERROR") {
+          setGeminiState(mapErrorCodeToConnectionState(data.code));
+        }
         setApiError(data.error || "Unable to generate the release kit right now.");
         return;
       }
 
+      setGeminiState("connected");
       const fp = computeBriefFingerprint(validBrief);
       const directionFp = computeDirectionFingerprint(selectedDirection);
       setDraft((prev) => ({
@@ -333,6 +355,7 @@ export function AfterCutStudio() {
         updatedAt: new Date().toISOString(),
       }));
     } catch {
+      setGeminiState("unavailable");
       setApiError("Network error while building your release kit. Your work is safe.");
     } finally {
       inflightRef.current = false;
@@ -453,9 +476,13 @@ export function AfterCutStudio() {
       const data = (await response.json()) as {
         value?: ReleaseKit[ReleaseKitSectionKey];
         error?: string;
+        code?: ApiErrorResponse["code"];
       };
 
       if (!response.ok || data.value === undefined) {
+        if (data.code && data.code !== "VALIDATION_ERROR") {
+          setGeminiState(mapErrorCodeToConnectionState(data.code));
+        }
         setSectionErrors((prev) => ({
           ...prev,
           [key]: data.error || "Refinement request failed.",
@@ -463,6 +490,7 @@ export function AfterCutStudio() {
         return;
       }
 
+      setGeminiState("connected");
       setDraft((prev) => {
         if (!prev.releaseKit) return prev;
         return {
@@ -480,6 +508,7 @@ export function AfterCutStudio() {
         };
       });
     } catch {
+      setGeminiState("unavailable");
       setSectionErrors((prev) => ({
         ...prev,
         [key]: "Network error while refining this section.",
@@ -553,7 +582,7 @@ export function AfterCutStudio() {
         onStageChange={handleStageChange}
         canOpenDirections={draft.directions.length > 0}
         canOpenKit={Boolean(draft.releaseKit)}
-        geminiConfigured={geminiConfigured}
+        geminiState={geminiState}
         isDemo={draft.isDemo}
         isBusy={isBusy}
         onNewProject={handleNewProject}
@@ -577,7 +606,7 @@ export function AfterCutStudio() {
             isGenerating={isGeneratingDirections}
             hasExistingResults={draft.directions.length > 0 || Boolean(draft.releaseKit)}
             isOutdated={directionsOutdated || kitBriefOutdated}
-            geminiConfigured={geminiConfigured}
+            geminiConfigured={geminiState === "checking" ? null : geminiState !== "config_required"}
           />
         )}
 
