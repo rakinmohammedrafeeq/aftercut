@@ -1,4 +1,4 @@
-import type { CreativeBrief } from "./types";
+import type { CreativeBrief, CreativeDirection } from "./types";
 
 export const DEFAULT_BRIEF: CreativeBrief = {
   contentType: "film",
@@ -88,6 +88,19 @@ export function computeBriefFingerprint(brief: CreativeBrief): string {
     creator: brief.creator.trim(),
     releaseDate: brief.releaseDate.trim(),
     instructions: brief.instructions.trim(),
+  });
+}
+
+export function computeDirectionFingerprint(direction: CreativeDirection): string {
+  return JSON.stringify({
+    name: direction.name,
+    strategy: direction.strategy,
+    sampleTitle: direction.sampleTitle,
+    audienceHook: direction.audienceHook,
+    tone: direction.tone,
+    visualDirection: direction.visualDirection,
+    thumbnailConcept: direction.thumbnailConcept,
+    whyItFits: direction.whyItFits,
   });
 }
 

@@ -22,6 +22,7 @@ export function createEmptyDraft(name = "Untitled Release"): ProjectDraft {
     releaseKit: null,
     kitBriefFingerprint: null,
     kitDirectionId: null,
+    kitDirectionFingerprint: null,
     selectedTitleIndex: 0,
     sectionHistory: {},
   };
@@ -49,7 +50,12 @@ export function loadDraftFromStorage(): ProjectDraft | null {
       window.localStorage.removeItem(STORAGE_KEY);
       return null;
     }
-    return parsed;
+    // Handle legacy drafts without kitDirectionFingerprint
+    const draft = parsed as ProjectDraft;
+    if (draft.kitDirectionFingerprint === undefined) {
+      draft.kitDirectionFingerprint = null;
+    }
+    return draft;
   } catch {
     try {
       window.localStorage.removeItem(STORAGE_KEY);

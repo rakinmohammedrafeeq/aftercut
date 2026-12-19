@@ -6,7 +6,7 @@ import { ConfirmModal } from "./ConfirmModal";
 import { DirectionsStage } from "./DirectionsStage";
 import { ReleaseKitStage } from "./ReleaseKitStage";
 import { StudioHeader } from "./StudioHeader";
-import { computeBriefFingerprint } from "@/lib/constants";
+import { computeBriefFingerprint, computeDirectionFingerprint } from "@/lib/constants";
 import type { DemoProject } from "@/lib/demo-data";
 import { CreativeBriefSchema } from "@/lib/schemas";
 import {
@@ -93,20 +93,30 @@ export function AfterCutStudio() {
     draft.directionsBriefFingerprint !== null &&
     draft.directionsBriefFingerprint !== currentFingerprint;
 
+  const selectedDirection: CreativeDirection | null =
+    draft.directions.find((d) => d.id === draft.selectedDirectionId) ?? null;
+
   const kitBriefOutdated =
     Boolean(draft.releaseKit) &&
     draft.kitBriefFingerprint !== null &&
     draft.kitBriefFingerprint !== currentFingerprint;
 
-  const kitOutdated =
+  // Check if the direction content has changed (not just ID)
+  const currentDirectionFp = selectedDirection ? computeDirectionFingerprint(selectedDirection) : null;
+  const kitDirectionOutdated =
     Boolean(draft.releaseKit) &&
-    (kitBriefOutdated ||
-      (draft.kitDirectionId !== null &&
-        draft.selectedDirectionId !== null &&
-        draft.kitDirectionId !== draft.selectedDirectionId));
+    draft.kitDirectionFingerprint !== null &&
+    currentDirectionFp !== null &&
+    draft.kitDirectionFingerprint !== currentDirectionFp;
 
-  const selectedDirection: CreativeDirection | null =
-    draft.directions.find((d) => d.id === draft.selectedDirectionId) ?? null;
+  // Also detect if direction was switched (by ID)
+  const kitDirectionSwitched =
+    Boolean(draft.releaseKit) &&
+    draft.kitDirectionId !== null &&
+    draft.selectedDirectionId !== null &&
+    draft.kitDirectionId !== draft.selectedDirectionId;
+
+  const kitOutdated = Boolean(draft.releaseKit) && (kitBriefOutdated || kitDirectionOutdated || kitDirectionSwitched);
 
   const hasMeaningfulWork =
     Boolean(draft.brief.title.trim()) ||
@@ -176,6 +186,8 @@ export function AfterCutStudio() {
   function handleOpenSampleMode(demo: DemoProject) {
     const apply = () => {
       const fp = computeBriefFingerprint(demo.brief);
+      const defaultDirection = demo.directions.find(d => d.id === demo.defaultDirectionId);
+      const directionFp = defaultDirection ? computeDirectionFingerprint(defaultDirection) : null;
       setBriefErrors({});
       setApiError(null);
       setSectionErrors({});
@@ -192,6 +204,7 @@ export function AfterCutStudio() {
         releaseKit: structuredClone(demo.releaseKit),
         kitBriefFingerprint: fp,
         kitDirectionId: demo.defaultDirectionId,
+        kitDirectionFingerprint: directionFp,
         selectedTitleIndex: 0,
         sectionHistory: {},
       });
@@ -305,6 +318,7 @@ export function AfterCutStudio() {
       }
 
       const fp = computeBriefFingerprint(validBrief);
+      const directionFp = computeDirectionFingerprint(selectedDirection);
       setDraft((prev) => ({
         ...prev,
         stage: "kit",
@@ -313,6 +327,7 @@ export function AfterCutStudio() {
         releaseKit: data.releaseKit!,
         kitBriefFingerprint: fp,
         kitDirectionId: selectedDirection.id,
+        kitDirectionFingerprint: directionFp,
         selectedTitleIndex: 0,
         sectionHistory: {},
         updatedAt: new Date().toISOString(),
