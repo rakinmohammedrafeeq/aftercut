@@ -73,7 +73,69 @@ export const LANGUAGES = [
   "Korean",
 ];
 
+export const YOUTUBE_TITLE_MIN_LENGTH = 3;
 export const YOUTUBE_TITLE_MAX_LENGTH = 100;
+
+export interface TitleValidationResult {
+  valid: boolean;
+  error?: string;
+}
+
+export function validateYouTubeTitle(title: unknown): TitleValidationResult {
+  if (typeof title !== "string") {
+    return { valid: false, error: "Title must be text." };
+  }
+  const trimmed = title.trim();
+  if (trimmed.length === 0) {
+    return { valid: false, error: "Title cannot be empty or whitespace only." };
+  }
+  if (trimmed.length < YOUTUBE_TITLE_MIN_LENGTH) {
+    return {
+      valid: false,
+      error: `Title must be at least ${YOUTUBE_TITLE_MIN_LENGTH} characters after trimming.`,
+    };
+  }
+  if (title.length > YOUTUBE_TITLE_MAX_LENGTH) {
+    return {
+      valid: false,
+      error: `Title exceeds the ${YOUTUBE_TITLE_MAX_LENGTH}-character YouTube limit (${title.length}/${YOUTUBE_TITLE_MAX_LENGTH}).`,
+    };
+  }
+  return { valid: true };
+}
+
+export function validateReleaseKitTitles(
+  titles: unknown,
+  selectedTitleIndex: number
+): { valid: boolean; firstError: string | null; errorsByIndex: Record<number, string> } {
+  const errorsByIndex: Record<number, string> = {};
+  if (!Array.isArray(titles) || titles.length === 0) {
+    return {
+      valid: false,
+      firstError: "Release kit must include at least one valid YouTube title.",
+      errorsByIndex,
+    };
+  }
+
+  let firstError: string | null = null;
+  titles.forEach((title, index) => {
+    const res = validateYouTubeTitle(title);
+    if (!res.valid && res.error) {
+      errorsByIndex[index] = res.error;
+      if (!firstError) {
+        firstError = `Title #${index + 1}: ${res.error}`;
+      }
+    }
+  });
+
+  if (selectedTitleIndex < 0 || selectedTitleIndex >= titles.length) {
+    const msg = "Selected YouTube title is missing.";
+    if (!firstError) firstError = msg;
+    return { valid: false, firstError, errorsByIndex };
+  }
+
+  return { valid: firstError === null, firstError, errorsByIndex };
+}
 
 export const STORAGE_KEY = "aftercut:draft:v1";
 export const PROJECTS_STORAGE_KEY = "aftercut:projects:v1";

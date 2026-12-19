@@ -1,4 +1,4 @@
-import { slugifyFilename } from "./constants";
+import { slugifyFilename, validateReleaseKitTitles } from "./constants";
 import type { CreativeBrief, CreativeDirection, ReleaseKit } from "./types";
 
 export interface ExportPayload {
@@ -11,14 +11,20 @@ export interface ExportPayload {
   exportedAt: string;
 }
 
-export function formatReleaseKitMarkdown(payload: ExportPayload): string {
-  const { projectName, isDemo, brief, direction, releaseKit, selectedTitleIndex } = payload;
-  
-  // Validate that the selected title exists and is valid
-  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex];
-  if (!selectedTitle || selectedTitle.trim().length < 3) {
-    throw new Error("Cannot export: Selected YouTube title is empty or too short (min 3 characters)");
+function assertValidExportTitles(payload: ExportPayload): string {
+  const validation = validateReleaseKitTitles(
+    payload.releaseKit.youtubeTitles,
+    payload.selectedTitleIndex
+  );
+  if (!validation.valid) {
+    throw new Error(`Cannot export: ${validation.firstError || "Invalid YouTube title."}`);
   }
+  return payload.releaseKit.youtubeTitles[payload.selectedTitleIndex];
+}
+
+export function formatReleaseKitMarkdown(payload: ExportPayload): string {
+  const { projectName, isDemo, brief, direction, releaseKit } = payload;
+  const selectedTitle = assertValidExportTitles(payload);
 
   const lines: string[] = [
     `# ${brief.title || projectName}`,
@@ -95,13 +101,8 @@ export function formatReleaseKitMarkdown(payload: ExportPayload): string {
 }
 
 export function formatReleaseKitPlainText(payload: ExportPayload): string {
-  const { brief, direction, releaseKit, selectedTitleIndex } = payload;
-  
-  // Validate that the selected title exists and is valid
-  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex];
-  if (!selectedTitle || selectedTitle.trim().length < 3) {
-    throw new Error("Cannot export: Selected YouTube title is empty or too short (min 3 characters)");
-  }
+  const { brief, direction, releaseKit } = payload;
+  const selectedTitle = assertValidExportTitles(payload);
 
   const divider = "----------------------------------------";
   const parts: string[] = [
@@ -179,11 +180,7 @@ export function formatReleaseKitPlainText(payload: ExportPayload): string {
 }
 
 export function formatReleaseKitJson(payload: ExportPayload): string {
-  // Validate that the selected title exists and is valid
-  const selectedTitle = payload.releaseKit.youtubeTitles[payload.selectedTitleIndex];
-  if (!selectedTitle || selectedTitle.trim().length < 3) {
-    throw new Error("Cannot export: Selected YouTube title is empty or too short (min 3 characters)");
-  }
+  const selectedTitle = assertValidExportTitles(payload);
   
   return JSON.stringify(
     {

@@ -12,7 +12,10 @@ import {
 } from "lucide-react";
 import { KitSectionCard } from "./KitSectionCard";
 import { ReleasePreview } from "./ReleasePreview";
-import { YOUTUBE_TITLE_MAX_LENGTH } from "@/lib/constants";
+import {
+  YOUTUBE_TITLE_MAX_LENGTH,
+  validateReleaseKitTitles,
+} from "@/lib/constants";
 import {
   copyToClipboard,
   downloadExportFile,
@@ -83,10 +86,17 @@ export function ReleaseKitStage({
   const localExportRef = useRef<HTMLDivElement | null>(null);
   const activeExportRef = exportBarRef ?? localExportRef;
 
-  // Check if selected title is valid for export
-  const selectedTitle = releaseKit.youtubeTitles[selectedTitleIndex];
-  const hasValidTitle = selectedTitle && selectedTitle.trim().length >= 3;
-  const canExport = !isOutdated && hasValidTitle;
+  // Validate ALL YouTube titles included in the release kit (selected & non-selected)
+  const titleValidation = validateReleaseKitTitles(
+    releaseKit.youtubeTitles,
+    selectedTitleIndex
+  );
+  const canExport = !isOutdated && titleValidation.valid;
+  const exportDisabledReason = isOutdated
+    ? "Cannot export outdated kit"
+    : !titleValidation.valid
+    ? titleValidation.firstError || "Fix invalid YouTube titles before exporting"
+    : undefined;
 
   function toggleEdit(key: ReleaseKitSectionKey) {
     if (key === "hashtags" && !editing.hashtags) {
@@ -205,13 +215,7 @@ export function ReleaseKitStage({
                 ? "border-ok/60 bg-ok/15 text-ok"
                 : "border-line-strong bg-surface text-ink hover:border-accent/60 hover:bg-card"
             }`}
-            title={
-              isOutdated
-                ? "Cannot copy outdated kit"
-                : !hasValidTitle
-                ? "Selected title is too short (min 3 characters)"
-                : undefined
-            }
+            title={exportDisabledReason}
           >
             {copiedAll ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copiedAll ? "Copied kit" : "Copy all"}
@@ -223,13 +227,7 @@ export function ReleaseKitStage({
               onClick={() => handleExport("md")}
               disabled={!canExport}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-semibold text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
-              title={
-                isOutdated
-                  ? "Cannot export outdated kit"
-                  : !hasValidTitle
-                  ? "Selected title is too short (min 3 characters)"
-                  : "Export Markdown (.md)"
-              }
+              title={exportDisabledReason ?? "Export Markdown (.md)"}
             >
               <Download className="h-3.5 w-3.5" />
               .md
@@ -240,13 +238,7 @@ export function ReleaseKitStage({
               onClick={() => handleExport("txt")}
               disabled={!canExport}
               className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
-              title={
-                isOutdated
-                  ? "Cannot export outdated kit"
-                  : !hasValidTitle
-                  ? "Selected title is too short (min 3 characters)"
-                  : "Export Plain Text (.txt)"
-              }
+              title={exportDisabledReason ?? "Export Plain Text (.txt)"}
             >
               <FileText className="h-3.5 w-3.5" />
               .txt
@@ -257,13 +249,7 @@ export function ReleaseKitStage({
               onClick={() => handleExport("json")}
               disabled={!canExport}
               className="inline-flex items-center gap-1 px-2.5 py-2 text-[12px] font-medium text-accent transition-colors hover:bg-accent hover:text-canvas disabled:cursor-not-allowed disabled:opacity-50"
-              title={
-                isOutdated
-                  ? "Cannot export outdated kit"
-                  : !hasValidTitle
-                  ? "Selected title is too short (min 3 characters)"
-                  : "Export JSON (.json)"
-              }
+              title={exportDisabledReason ?? "Export JSON (.json)"}
             >
               <FileJson className="h-3.5 w-3.5" />
               .json
@@ -321,34 +307,43 @@ export function ReleaseKitStage({
             <div className="space-y-2.5">
               {releaseKit.youtubeTitles.map((title, idx) => {
                 const isSelected = idx === selectedTitleIndex;
+                const titleError = titleValidation.errorsByIndex[idx];
                 const overLimit = title.length > YOUTUBE_TITLE_MAX_LENGTH;
 
                 if (editing.youtubeTitles) {
                   return (
-                    <div key={idx} className="flex items-center gap-2.5">
-                      <span className="font-mono text-[10px] text-ink-dim w-4 shrink-0">
-                        0{idx + 1}
-                      </span>
-                      <input
-                        type="text"
-                        value={title}
-                        maxLength={YOUTUBE_TITLE_MAX_LENGTH}
-                        onChange={(e) => {
-                          const next = [...releaseKit.youtubeTitles];
-                          next[idx] = e.target.value;
-                          onUpdateSection("youtubeTitles", next, false);
-                        }}
-                        className={`min-w-0 flex-1 rounded-sm border bg-canvas px-3 py-2 text-[13px] text-ink focus:border-accent focus:outline-none ${
-                          overLimit ? "border-err" : "border-line-strong"
-                        }`}
-                      />
-                      <span
-                        className={`font-mono text-[10px] shrink-0 w-12 text-right ${
-                          overLimit ? "text-err" : "text-ink-dim"
-                        }`}
-                      >
-                        {title.length}/{YOUTUBE_TITLE_MAX_LENGTH}
-                      </span>
+                    <div key={idx} className="space-y-1">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-[10px] text-ink-dim w-4 shrink-0">
+                          0{idx + 1}
+                        </span>
+                        <input
+                          type="text"
+                          value={title}
+                          maxLength={YOUTUBE_TITLE_MAX_LENGTH}
+                          aria-invalid={Boolean(titleError)}
+                          onChange={(e) => {
+                            const next = [...releaseKit.youtubeTitles];
+                            next[idx] = e.target.value;
+                            onUpdateSection("youtubeTitles", next, false);
+                          }}
+                          className={`min-w-0 flex-1 rounded-sm border bg-canvas px-3 py-2 text-[13px] text-ink focus:border-accent focus:outline-none ${
+                            titleError ? "border-err" : "border-line-strong"
+                          }`}
+                        />
+                        <span
+                          className={`font-mono text-[10px] shrink-0 w-12 text-right ${
+                            titleError ? "text-err" : "text-ink-dim"
+                          }`}
+                        >
+                          {title.length}/{YOUTUBE_TITLE_MAX_LENGTH}
+                        </span>
+                      </div>
+                      {titleError && (
+                        <p className="pl-6 text-[11px] text-err" role="alert">
+                          {titleError}
+                        </p>
+                      )}
                     </div>
                   );
                 }
