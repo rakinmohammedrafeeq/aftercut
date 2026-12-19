@@ -141,5 +141,5 @@ Sample Mode is explicitly labelled as curated sample data and never silently sub
 
 ## Assignment Links
 
+- **Live Deployment:** [https://aftercut-studio.vercel.app](https://aftercut-studio.vercel.app)
 - **GitHub Repository:** [https://github.com/rakinmohammedrafeeq/aftercut](https://github.com/rakinmohammedrafeeq/aftercut)
-- **Live Deployment:** *(to be added after Vercel deployment completes)*
