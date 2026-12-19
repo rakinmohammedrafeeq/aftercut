@@ -28,6 +28,8 @@ import type {
 
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 45_000;
+const MAX_TRANSIENT_RETRIES = 2;
+const RETRY_BASE_DELAY_MS = 900;
 
 export class StudioApiError extends Error {
   public readonly code: ApiErrorResponse["code"];
@@ -54,25 +56,68 @@ function getClient(): { ai: GoogleGenAI; model: string } {
   return { ai: new GoogleGenAI({ apiKey }), model };
 }
 
-function mapProviderError(err: unknown): StudioApiError {
+function extractErrorStatus(err: unknown): number | undefined {
+  if (err && typeof err === "object" && "status" in err) {
+    const raw = (err as { status?: unknown }).status;
+    if (typeof raw === "number") return raw;
+  }
+  return undefined;
+}
+
+export function isRetryableProviderError(err: unknown): boolean {
+  if (err instanceof StudioApiError) return false;
+
+  const status = extractErrorStatus(err);
+  if (status === 503 || status === 500 || status === 502 || status === 504) {
+    return true;
+  }
+  if (status === 400 || status === 401 || status === 403 || status === 404 || status === 429) {
+    return false;
+  }
+
+  const message = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    message.includes("high demand") ||
+    message.includes("unavailable") ||
+    message.includes("overloaded") ||
+    message.includes("internal error") ||
+    message.includes("econnreset") ||
+    message.includes("etimedout") ||
+    message.includes("fetch failed")
+  );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function mapProviderError(err: unknown): StudioApiError {
   if (err instanceof StudioApiError) return err;
 
+  const status = extractErrorStatus(err);
   const message = err instanceof Error ? err.message : String(err);
   const lower = message.toLowerCase();
 
+  // Log safe diagnostic summary without exposing secrets
+  console.error("[AfterCut] Gemini provider error:", {
+    status: status ?? "unknown",
+    name: err instanceof Error ? err.name : typeof err,
+    message: message.slice(0, 300),
+  });
+
   if (lower.includes("timeout") || lower.includes("aborted")) {
     return new StudioApiError(
-      "The AI request timed out. Please try again.",
+      "The AI request timed out. Your work is safe — please try again.",
       "TIMEOUT",
       504
     );
   }
 
   if (
+    status === 401 ||
     lower.includes("api key not valid") ||
     lower.includes("api_key_invalid") ||
-    lower.includes("unauthenticated") ||
-    lower.includes("401")
+    lower.includes("unauthenticated")
   ) {
     return new StudioApiError(
       "The configured Gemini API key was rejected. Check GEMINI_API_KEY on the server.",
@@ -81,16 +126,52 @@ function mapProviderError(err: unknown): StudioApiError {
     );
   }
 
+  if (status === 403 || lower.includes("permission_denied") || lower.includes("permission denied")) {
+    return new StudioApiError(
+      "Access to the configured Gemini model was denied. Check API key permissions.",
+      "INVALID_API_KEY",
+      403
+    );
+  }
+
   if (
+    status === 404 ||
+    lower.includes("not found") ||
+    lower.includes("no longer available") ||
+    lower.includes("deprecated")
+  ) {
+    return new StudioApiError(
+      "The configured Gemini model is currently unavailable. Update GEMINI_MODEL on the server.",
+      "MODEL_UNAVAILABLE",
+      404
+    );
+  }
+
+  if (
+    status === 429 ||
     lower.includes("429") ||
     lower.includes("quota") ||
     lower.includes("rate limit") ||
     lower.includes("resource_exhausted")
   ) {
     return new StudioApiError(
-      "Gemini rate limit or quota reached. Wait a moment and try again, or switch to Demo Mode.",
+      "Gemini rate limit or quota reached. Wait a moment and try again, or switch to Sample Mode.",
       "RATE_LIMITED",
       429
+    );
+  }
+
+  if (
+    status === 503 ||
+    lower.includes("503") ||
+    lower.includes("high demand") ||
+    lower.includes("unavailable") ||
+    lower.includes("overloaded")
+  ) {
+    return new StudioApiError(
+      "Gemini is temporarily busy right now. Your work is safe — please try again in a moment.",
+      "PROVIDER_UNAVAILABLE",
+      503
     );
   }
 
@@ -109,34 +190,74 @@ async function generateStructuredJson<T>(params: {
   temperature?: number;
 }): Promise<T> {
   const { ai, model } = getClient();
-
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      reject(new StudioApiError("The AI request timed out. Please try again.", "TIMEOUT", 504));
-    }, REQUEST_TIMEOUT_MS);
-  });
+  const startedAt = Date.now();
 
   let rawText: string | undefined;
-  try {
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model,
-        contents: params.userPrompt,
-        config: {
-          systemInstruction: params.systemInstruction,
-          responseMimeType: "application/json",
-          responseSchema: params.responseSchema,
-          temperature: params.temperature ?? 0.75,
-        },
-      }),
-      timeoutPromise,
-    ]);
-    rawText = response.text;
-  } catch (err) {
-    throw mapProviderError(err);
-  } finally {
-    if (timeoutId) clearTimeout(timeoutId);
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt++) {
+    const remainingMs = REQUEST_TIMEOUT_MS - (Date.now() - startedAt);
+    if (remainingMs <= 1500) {
+      throw new StudioApiError(
+        "The AI request timed out. Your work is safe — please try again.",
+        "TIMEOUT",
+        504
+      );
+    }
+
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => {
+        reject(
+          new StudioApiError(
+            "The AI request timed out. Your work is safe — please try again.",
+            "TIMEOUT",
+            504
+          )
+        );
+      }, remainingMs);
+    });
+
+    try {
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model,
+          contents: params.userPrompt,
+          config: {
+            systemInstruction: params.systemInstruction,
+            responseMimeType: "application/json",
+            responseSchema: params.responseSchema,
+            temperature: params.temperature ?? 0.75,
+          },
+        }),
+        timeoutPromise,
+      ]);
+      rawText = response.text;
+      lastError = undefined;
+      break;
+    } catch (err) {
+      lastError = err;
+      const canRetry =
+        attempt < MAX_TRANSIENT_RETRIES &&
+        isRetryableProviderError(err) &&
+        REQUEST_TIMEOUT_MS - (Date.now() - startedAt) > 5000;
+
+      if (!canRetry) {
+        throw mapProviderError(err);
+      }
+
+      const delayMs = RETRY_BASE_DELAY_MS * Math.pow(2, attempt);
+      console.warn(
+        `[AfterCut] Transient Gemini error on attempt ${attempt + 1}/${MAX_TRANSIENT_RETRIES + 1}; retrying in ${delayMs}ms`
+      );
+      await sleep(delayMs);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  }
+
+  if (lastError) {
+    throw mapProviderError(lastError);
   }
 
   if (!rawText || !rawText.trim()) {

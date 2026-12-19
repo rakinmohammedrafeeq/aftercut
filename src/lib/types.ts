@@ -96,6 +96,8 @@ export interface ApiErrorResponse {
     | "VALIDATION_ERROR"
     | "MISSING_API_KEY"
     | "INVALID_API_KEY"
+    | "MODEL_UNAVAILABLE"
+    | "PROVIDER_UNAVAILABLE"
     | "RATE_LIMITED"
     | "TIMEOUT"
     | "UPSTREAM_ERROR"

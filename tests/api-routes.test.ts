@@ -20,7 +20,7 @@ vi.mock("@/lib/gemini", async () => {
 import { POST as directionsPost } from "@/app/api/directions/route";
 import { POST as releaseKitPost } from "@/app/api/release-kit/route";
 import { POST as refinePost } from "@/app/api/refine/route";
-import { StudioApiError } from "@/lib/gemini";
+import { isRetryableProviderError, mapProviderError, StudioApiError } from "@/lib/gemini";
 
 function makeJsonRequest(url: string, body: unknown): Request {
   return new Request(url, {
@@ -120,5 +120,56 @@ describe("API Routes", () => {
     const data = await res.json();
     expect(data.section).toBe("instagramCaption");
     expect(data.value).toBe("Shorter, sharper caption.");
+  });
+});
+
+describe("Gemini provider error handling", () => {
+  it("maps 503 high demand errors to PROVIDER_UNAVAILABLE and marks them retryable", () => {
+    const rawError = Object.assign(
+      new Error("This model is currently experiencing high demand."),
+      { status: 503 }
+    );
+    expect(isRetryableProviderError(rawError)).toBe(true);
+    const mapped = mapProviderError(rawError);
+    expect(mapped.code).toBe("PROVIDER_UNAVAILABLE");
+    expect(mapped.status).toBe(503);
+  });
+
+  it("maps 404 model errors to MODEL_UNAVAILABLE and does not retry them", () => {
+    const rawError = Object.assign(
+      new Error("Model models/gemini-2.5-flash is no longer available."),
+      { status: 404 }
+    );
+    expect(isRetryableProviderError(rawError)).toBe(false);
+    const mapped = mapProviderError(rawError);
+    expect(mapped.code).toBe("MODEL_UNAVAILABLE");
+    expect(mapped.status).toBe(404);
+  });
+
+  it("maps 429 quota errors to RATE_LIMITED and does not retry them", () => {
+    const rawError = Object.assign(new Error("RESOURCE_EXHAUSTED quota exceeded"), { status: 429 });
+    expect(isRetryableProviderError(rawError)).toBe(false);
+    const mapped = mapProviderError(rawError);
+    expect(mapped.code).toBe("RATE_LIMITED");
+    expect(mapped.status).toBe(429);
+  });
+
+  it("maps 401 and 403 errors to INVALID_API_KEY and does not retry them", () => {
+    const err401 = Object.assign(new Error("API key not valid"), { status: 401 });
+    expect(isRetryableProviderError(err401)).toBe(false);
+    expect(mapProviderError(err401).code).toBe("INVALID_API_KEY");
+    expect(mapProviderError(err401).status).toBe(401);
+
+    const err403 = Object.assign(new Error("PERMISSION_DENIED"), { status: 403 });
+    expect(isRetryableProviderError(err403)).toBe(false);
+    expect(mapProviderError(err403).code).toBe("INVALID_API_KEY");
+    expect(mapProviderError(err403).status).toBe(403);
+  });
+
+  it("maps timeout errors cleanly", () => {
+    const err = new Error("Request aborted due to timeout");
+    const mapped = mapProviderError(err);
+    expect(mapped.code).toBe("TIMEOUT");
+    expect(mapped.status).toBe(504);
   });
 });

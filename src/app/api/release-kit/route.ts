@@ -4,6 +4,7 @@ import { checkBestEffortRateLimit, getClientKey } from "@/lib/rate-limit";
 import { ReleaseKitRequestSchema } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   if (!checkBestEffortRateLimit(getClientKey(request))) {
