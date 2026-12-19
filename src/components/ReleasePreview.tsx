@@ -219,9 +219,7 @@ export function ReleasePreview({
       {/* Direction Anchor */}
       {direction && (
         <div className="border-t border-line px-4 py-3 text-[11px] text-ink-dim">
-          Direction: <span className="text-ink-muted">{direction.name}</span>
-          {" · "}
-          <span>No fake metrics or analytics shown.</span>
+          Generated for: <span className="text-ink-muted">{direction.name}</span>
         </div>
       )}
     </div>
