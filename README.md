@@ -26,6 +26,7 @@ AfterCut helps filmmakers and musicians decide how to pitch a release. Give it a
 | [Editing and exports](#editing-and-exports) | [Draft safety](#draft-safety) | [Troubleshooting](#troubleshooting) |
 | [Roadmap](#roadmap) | [Project structure](#project-structure) | [Author](#author) |
 
+<!--
 ## Workflow
 
 In the [walkthrough](https://youtu.be/nQkKfLZzZKg), a Bengaluru bus conductor finds a ticket in his own name, dated tomorrow. Which part of that story would make someone click?
@@ -40,13 +41,37 @@ The demo follows **The Nocturnal Routine**. The idea of an endless shift carries
 
 ```mermaid
 flowchart LR
-    A[Creative brief] --> B[Compare three pitches]
-    B --> C[Choose one angle]
-    C --> D[Build release kit]
+    A[Creative brief] --&gt; B[Compare three pitches]
+    B --&gt; C[Choose one angle]
+    C --&gt; D[Build release kit]
+    D --&gt; E[Edit and preview]
+    E --&gt; F[Export]
+    E --&gt;|Refine one section| E
+```
+-->
+
+## Workflow
+
+AfterCut transforms a creative brief into a complete, editable release campaign.
+
+1. **Create a brief** — Enter a film or music concept, genre and mood.
+2. **Compare directions** — Explore three distinct creative strategies.
+3. **Select a direction** — Choose the approach that best fits your release.
+4. **Generate a release kit** — Create platform-specific promotional content.
+5. **Edit and preview** — Refine individual sections and review the content.
+6. **Export** — Copy or download the complete release kit.
+
+```mermaid
+flowchart LR
+    A[Creative brief] --> B[Compare three directions]
+    B --> C[Select a direction]
+    C --> D[Generate release kit]
     D --> E[Edit and preview]
     E --> F[Export]
     E -->|Refine one section| E
 ```
+
+[Back to contents](#contents)
 
 ## Screenshots
 
